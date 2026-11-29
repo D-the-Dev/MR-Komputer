@@ -4,9 +4,11 @@ import os
 import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from datetime import datetime, timezone
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from sqlalchemy import text
 
 # Pastikan direktori backend masuk ke sys.path untuk import lokal yang konsisten
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -178,6 +180,47 @@ async def health_check():
     if err_info:
         resp["error"] = err_info
     return resp
+
+
+@app.get("/api/keepalive", tags=["General"])
+async def keepalive_ping(request: Request):
+    """
+    Endpoint ringan khusus Vercel Cron harian untuk menjaga aktivitas database Supabase
+    tanpa memuat CatalogCache 48.716 baris. Menjalankan 1 kueri baca super ringan (< 50 byte).
+    """
+    cron_secret = os.getenv("CRON_SECRET", "").strip()
+    if cron_secret:
+        auth_header = request.headers.get("authorization", "").strip()
+        if auth_header != f"Bearer {cron_secret}":
+            raise HTTPException(status_code=401, detail="Unauthorized cron request")
+
+    def _ping_db():
+        db = SessionLocal()
+        try:
+            row = db.execute(text("SELECT key FROM system_settings LIMIT 1")).fetchone()
+            return row[0] if row else "ok"
+        except Exception:
+            db.rollback()
+            db.execute(text("SELECT 1")).scalar()
+            return "select_1"
+        finally:
+            db.close()
+
+    try:
+        probe = await anyio.to_thread.run_sync(_ping_db)
+        return {
+            "status": "alive",
+            "database": "connected",
+            "engine": DB_BACKEND,
+            "probe": str(probe),
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        }
+    except Exception as exc:
+        logger.exception("Keepalive ping gagal menghubungi database")
+        raise HTTPException(
+            status_code=503,
+            detail=f"Database keepalive gagal: {type(exc).__name__}",
+        )
 
 
 @app.get("/api/settings", tags=["General"])
