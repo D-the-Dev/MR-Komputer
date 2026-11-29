@@ -38,3 +38,10 @@ Thumbs.db
 
 # Code dump snapshots
 *_code*.txt
+
+# Skrip testing lokal & dataset mentah (tetap ada di lokal, tidak di-push ke GitHub)
+start.bat
+start.ps1
+stop.ps1
+How2use.md
+pc-part-dataset-main/
