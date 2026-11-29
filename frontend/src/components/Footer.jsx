@@ -37,7 +37,6 @@ const Footer = () => {
               <li><Link to="/catalog">Katalog Komponen</Link></li>
               <li><Link to="/builder">Rakit PC</Link></li>
               <li><Link to="/templates">Template Rekomendasi</Link></li>
-              <li><Link to="/admin/login">Portal Admin</Link></li>
             </ul>
           </div>
 

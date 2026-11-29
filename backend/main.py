@@ -172,9 +172,9 @@ async def health_check():
         "engine": DB_BACKEND,
         "counts": component_counts
     }
-    if DB_INIT_ERROR and not err_info:
+    if DB_INIT_ERROR:
         db_status = "error"
-        err_info = DB_INIT_ERROR
+        resp["db_init_error"] = DB_INIT_ERROR
     if err_info:
         resp["error"] = err_info
     return resp

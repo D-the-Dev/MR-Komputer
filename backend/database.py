@@ -1,4 +1,6 @@
 import os
+import re
+import ssl
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 from sqlalchemy import create_engine, event, text
@@ -33,13 +35,102 @@ def _safe_env_int(name: str, default: int) -> int:
         return default
 
 
-def _sanitize_postgres_dsn(raw_url: str) -> str:
-    """Normalisasi DSN PostgreSQL & hapus query parameter non-libpq (mis. pgbouncer=true)."""
-    normalized = raw_url.replace("postgres://", "postgresql://", 1)
-    parts = urlsplit(normalized)
+def _sanitize_postgres_dsn(raw_url: str, scheme: str = "postgresql") -> str:
+    """
+    Normalisasi DSN PostgreSQL:
+    - Hapus kurung siku template Supabase user:[PASSWORD]@host bila tidak sengaja tersisa
+    - Hapus query parameter non-driver (pgbouncer, connection_limit, pool_timeout, schema)
+    """
+    cleaned = re.sub(r"^(?:postgres|postgresql)(?:\+[a-z0-9_]+)?://", f"{scheme}://", raw_url, count=1, flags=re.IGNORECASE)
+    cleaned = re.sub(r":\[([^@\]]+)\]@", r":\1@", cleaned, count=1)
+    parts = urlsplit(cleaned)
     blocked_params = {"pgbouncer", "connection_limit", "pool_timeout", "schema"}
-    filtered_q = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k.lower() not in blocked_params]
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(filtered_q), parts.fragment))
+    filtered_q = [
+        (k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
+        if k.lower() not in blocked_params
+    ]
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(filtered_q), parts.fragment))
+
+
+def _build_postgres_engine(raw_url: str, pool_size: int, max_overflow: int):
+    """Pilih driver PostgreSQL paling kompatibel yang tersedia di sistem (psycopg v3 -> psycopg2 -> pg8000)."""
+    is_remote = "localhost" not in raw_url and "127.0.0.1" not in raw_url
+    errors = []
+
+    # 1. Prioritas Utama: psycopg v3 (Direkomendasikan Vercel Serverless & mendukung PgBouncer via prepare_threshold=None)
+    try:
+        import psycopg  # noqa: F401
+        dsn = _sanitize_postgres_dsn(raw_url, scheme="postgresql+psycopg")
+        c_args = {"prepare_threshold": None}
+        if is_remote:
+            if "sslmode=" not in dsn:
+                c_args["sslmode"] = "require"
+            if "gssencmode=" not in dsn:
+                c_args["gssencmode"] = "disable"
+        return create_engine(
+            dsn,
+            poolclass=QueuePool,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=15,
+            pool_recycle=1800,
+            pool_pre_ping=True,
+            connect_args=c_args,
+        ), "postgresql+psycopg"
+    except Exception as e1:
+        errors.append(f"psycopg3={type(e1).__name__}:{e1}")
+
+    # 2. Fallback: psycopg2-binary
+    try:
+        import psycopg2  # noqa: F401
+        dsn = _sanitize_postgres_dsn(raw_url, scheme="postgresql+psycopg2")
+        c_args = {}
+        if is_remote:
+            if "sslmode=" not in dsn:
+                c_args["sslmode"] = "require"
+            if "gssencmode=" not in dsn:
+                c_args["gssencmode"] = "disable"
+        return create_engine(
+            dsn,
+            poolclass=QueuePool,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=15,
+            pool_recycle=1800,
+            pool_pre_ping=True,
+            connect_args=c_args,
+        ), "postgresql+psycopg2"
+    except Exception as e2:
+        errors.append(f"psycopg2={type(e2).__name__}:{e2}")
+
+    # 3. Fallback Murni Python (Zero C-Extension): pg8000
+    try:
+        import pg8000  # noqa: F401
+        dsn = _sanitize_postgres_dsn(raw_url, scheme="postgresql+pg8000")
+        # Hapus sslmode/gssencmode dari query string karena pg8000 memakai objek ssl_context
+        parts = urlsplit(dsn)
+        q_clean = [(k, v) for k, v in parse_qsl(parts.query) if k.lower() not in {"sslmode", "gssencmode"}]
+        dsn = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(q_clean), parts.fragment))
+        c_args = {}
+        if is_remote:
+            ssl_ctx = ssl.create_default_context()
+            ssl_ctx.check_hostname = False
+            ssl_ctx.verify_mode = ssl.CERT_NONE
+            c_args["ssl_context"] = ssl_ctx
+        return create_engine(
+            dsn,
+            poolclass=QueuePool,
+            pool_size=pool_size,
+            max_overflow=max_overflow,
+            pool_timeout=15,
+            pool_recycle=1800,
+            pool_pre_ping=True,
+            connect_args=c_args,
+        ), "postgresql+pg8000"
+    except Exception as e3:
+        errors.append(f"pg8000={type(e3).__name__}:{e3}")
+
+    raise RuntimeError(" | ".join(errors))
 
 
 _IS_POOLER_URL = ":6543" in RAW_DATABASE_URL or "pooler.supabase.com" in RAW_DATABASE_URL
@@ -49,29 +140,11 @@ _DEFAULT_MAX_OVERFLOW = 3 if (IS_SERVERLESS or _IS_POOLER_URL) else 25
 DB_POOL_SIZE = _safe_env_int("DB_POOL_SIZE", _DEFAULT_POOL_SIZE)
 DB_MAX_OVERFLOW = _safe_env_int("DB_MAX_OVERFLOW", _DEFAULT_MAX_OVERFLOW)
 
-if RAW_DATABASE_URL.startswith("postgres://") or RAW_DATABASE_URL.startswith("postgresql://"):
-    DB_BACKEND = "postgresql"
-    SQLALCHEMY_DATABASE_URL = _sanitize_postgres_dsn(RAW_DATABASE_URL)
-    connect_args = {}
-    is_remote_pg = "localhost" not in SQLALCHEMY_DATABASE_URL and "127.0.0.1" not in SQLALCHEMY_DATABASE_URL
-    if is_remote_pg:
-        if "sslmode=" not in SQLALCHEMY_DATABASE_URL:
-            connect_args["sslmode"] = "require"
-        if "gssencmode=" not in SQLALCHEMY_DATABASE_URL:
-            connect_args["gssencmode"] = "disable"
+if re.match(r"^(?:postgres|postgresql)(?:\+[a-z0-9_]+)?://", RAW_DATABASE_URL, flags=re.IGNORECASE):
     try:
-        engine = create_engine(
-            SQLALCHEMY_DATABASE_URL,
-            poolclass=QueuePool,
-            pool_size=DB_POOL_SIZE,
-            max_overflow=DB_MAX_OVERFLOW,
-            pool_timeout=15,
-            pool_recycle=1800,
-            pool_pre_ping=True,
-            connect_args=connect_args,
-        )
+        engine, DB_BACKEND = _build_postgres_engine(RAW_DATABASE_URL, DB_POOL_SIZE, DB_MAX_OVERFLOW)
     except Exception as exc:
-        DB_INIT_ERROR = f"{type(exc).__name__}: {str(exc)[:160]}"
+        DB_INIT_ERROR = f"{type(exc).__name__}: {str(exc)[:240]}"
         DB_BACKEND = "error"
         engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
 else:

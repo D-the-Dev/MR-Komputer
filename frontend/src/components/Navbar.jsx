@@ -75,7 +75,7 @@ const Navbar = () => {
             Template
           </NavLink>
 
-          {isAuthenticated ? (
+          {isAuthenticated && (
             <div className="admin-nav-group">
               <NavLink 
                 to="/admin" 
@@ -88,14 +88,6 @@ const Navbar = () => {
                 <LogOut size={16} />
               </button>
             </div>
-          ) : (
-            <NavLink 
-              to="/admin/login" 
-              className={({ isActive }) => `nav-link admin-link ${isActive ? 'active' : ''}`}
-            >
-              <ShieldCheck size={18} />
-              Admin
-            </NavLink>
           )}
         </nav>
 
@@ -158,7 +150,7 @@ const Navbar = () => {
                 Template Rekomendasi
               </NavLink>
 
-              {isAuthenticated ? (
+              {isAuthenticated && (
                 <>
                   <NavLink 
                     to="/admin" 
@@ -176,15 +168,6 @@ const Navbar = () => {
                     Logout Admin
                   </button>
                 </>
-              ) : (
-                <NavLink 
-                  to="/admin/login" 
-                  className={({ isActive }) => `mobile-nav-link admin-link ${isActive ? 'active' : ''}`}
-                  onClick={closeMenu}
-                >
-                  <ShieldCheck size={20} />
-                  Login Admin
-                </NavLink>
               )}
             </div>
 
