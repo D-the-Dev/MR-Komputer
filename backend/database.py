@@ -13,9 +13,24 @@ except ImportError:
 
 # Set database path to backend directory (fallback default SQLite)
 BACKEND_DIR = Path(__file__).resolve().parent
-DB_PATH = BACKEND_DIR / "mr_komputer.db"
+IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+DB_PATH = Path("/tmp/mr_komputer.db") if IS_SERVERLESS else (BACKEND_DIR / "mr_komputer.db")
 
-RAW_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+_raw_env_db = os.getenv("DATABASE_URL", "").strip()
+if _raw_env_db.upper().startswith("DATABASE_URL="):
+    _raw_env_db = _raw_env_db.split("=", 1)[1].strip()
+RAW_DATABASE_URL = _raw_env_db.strip('"').strip("'").strip()
+DB_INIT_ERROR = None
+
+
+def _safe_env_int(name: str, default: int) -> int:
+    raw = os.getenv(name, "").strip().strip('"').strip("'").strip()
+    if not raw:
+        return default
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return default
 
 
 def _sanitize_postgres_dsn(raw_url: str) -> str:
@@ -27,15 +42,15 @@ def _sanitize_postgres_dsn(raw_url: str) -> str:
     return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(filtered_q), parts.fragment))
 
 
-IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
 _IS_POOLER_URL = ":6543" in RAW_DATABASE_URL or "pooler.supabase.com" in RAW_DATABASE_URL
-_DEFAULT_POOL_SIZE = "2" if (IS_SERVERLESS or _IS_POOLER_URL) else "15"
-_DEFAULT_MAX_OVERFLOW = "3" if (IS_SERVERLESS or _IS_POOLER_URL) else "25"
+_DEFAULT_POOL_SIZE = 2 if (IS_SERVERLESS or _IS_POOLER_URL) else 15
+_DEFAULT_MAX_OVERFLOW = 3 if (IS_SERVERLESS or _IS_POOLER_URL) else 25
 
-DB_POOL_SIZE = max(1, int(os.getenv("DB_POOL_SIZE", _DEFAULT_POOL_SIZE)))
-DB_MAX_OVERFLOW = max(1, int(os.getenv("DB_MAX_OVERFLOW", _DEFAULT_MAX_OVERFLOW)))
+DB_POOL_SIZE = _safe_env_int("DB_POOL_SIZE", _DEFAULT_POOL_SIZE)
+DB_MAX_OVERFLOW = _safe_env_int("DB_MAX_OVERFLOW", _DEFAULT_MAX_OVERFLOW)
 
 if RAW_DATABASE_URL.startswith("postgres://") or RAW_DATABASE_URL.startswith("postgresql://"):
+    DB_BACKEND = "postgresql"
     SQLALCHEMY_DATABASE_URL = _sanitize_postgres_dsn(RAW_DATABASE_URL)
     connect_args = {}
     is_remote_pg = "localhost" not in SQLALCHEMY_DATABASE_URL and "127.0.0.1" not in SQLALCHEMY_DATABASE_URL
@@ -44,18 +59,24 @@ if RAW_DATABASE_URL.startswith("postgres://") or RAW_DATABASE_URL.startswith("po
             connect_args["sslmode"] = "require"
         if "gssencmode=" not in SQLALCHEMY_DATABASE_URL:
             connect_args["gssencmode"] = "disable"
-    engine = create_engine(
-        SQLALCHEMY_DATABASE_URL,
-        poolclass=QueuePool,
-        pool_size=DB_POOL_SIZE,
-        max_overflow=DB_MAX_OVERFLOW,
-        pool_timeout=15,
-        pool_recycle=1800,
-        pool_pre_ping=True,
-        connect_args=connect_args,
-    )
+    try:
+        engine = create_engine(
+            SQLALCHEMY_DATABASE_URL,
+            poolclass=QueuePool,
+            pool_size=DB_POOL_SIZE,
+            max_overflow=DB_MAX_OVERFLOW,
+            pool_timeout=15,
+            pool_recycle=1800,
+            pool_pre_ping=True,
+            connect_args=connect_args,
+        )
+    except Exception as exc:
+        DB_INIT_ERROR = f"{type(exc).__name__}: {str(exc)[:160]}"
+        DB_BACKEND = "error"
+        engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
 else:
-    SQLALCHEMY_DATABASE_URL = RAW_DATABASE_URL if RAW_DATABASE_URL else f"sqlite:///{DB_PATH}"
+    DB_BACKEND = "sqlite"
+    SQLALCHEMY_DATABASE_URL = RAW_DATABASE_URL if RAW_DATABASE_URL.startswith("sqlite:") else f"sqlite:///{DB_PATH}"
     engine = create_engine(
         SQLALCHEMY_DATABASE_URL,
         poolclass=QueuePool,

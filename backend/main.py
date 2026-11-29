@@ -13,7 +13,7 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from database import init_db, SessionLocal
+from database import init_db, SessionLocal, DB_BACKEND, DB_INIT_ERROR
 from models import CPU
 from seed_data import seed_database, migrate_and_clean_existing_db
 from services.catalog_cache import CatalogCache
@@ -154,21 +154,30 @@ async def root():
 @app.get("/api/health", tags=["General"])
 async def health_check():
     db_status = "connected"
+    err_info = None
     component_counts = {}
     try:
         snap = CatalogCache.peek_snapshot()
         if snap is None:
             snap = await anyio.to_thread.run_sync(CatalogCache.get_snapshot)
         component_counts = dict(snap.counts)
-    except Exception:
+    except Exception as exc:
         logger.exception("Health check gagal memeriksa database/cache")
         db_status = "error"
+        err_info = f"{type(exc).__name__}: {str(exc)[:180]}"
 
-    return {
+    resp = {
         "status": "healthy" if db_status == "connected" else "degraded",
         "database": db_status,
+        "engine": DB_BACKEND,
         "counts": component_counts
     }
+    if DB_INIT_ERROR and not err_info:
+        db_status = "error"
+        err_info = DB_INIT_ERROR
+    if err_info:
+        resp["error"] = err_info
+    return resp
 
 
 @app.get("/api/settings", tags=["General"])
