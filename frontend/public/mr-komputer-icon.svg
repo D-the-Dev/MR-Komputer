@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="screenGrad" x1="12" y1="8" x2="52" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="suitGrad" x1="12" y1="36" x2="52" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <!-- Monitor Head -->
+  <rect x="10" y="6" width="44" height="30" rx="6" fill="url(#screenGrad)" stroke="#818CF8" stroke-width="2.5"/>
+  <!-- Screen Inner Bezel -->
+  <rect x="14" y="10" width="36" height="22" rx="3" fill="#0F172A"/>
+  <!-- Friendly Tech Eyes / Glasses -->
+  <rect x="19" y="16" width="9" height="6" rx="1.5" fill="#38BDF8"/>
+  <rect x="36" y="16" width="9" height="6" rx="1.5" fill="#38BDF8"/>
+  <line x1="28" y1="19" x2="36" y2="19" stroke="#38BDF8" stroke-width="2"/>
+  <!-- Smile / Power LED -->
+  <path d="M27 26 Q32 29.5 37 26" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <!-- Neck / Stand -->
+  <rect x="28" y="36" width="8" height="4" fill="#64748B"/>
+  <!-- Suit Shoulders & Torso ("Mister Komputer") -->
+  <path d="M10 58 C10 44 20 40 32 40 C44 40 54 44 54 58 Z" fill="url(#suitGrad)" stroke="#6366F1" stroke-width="2"/>
+  <!-- White Dress Shirt V-Neck -->
+  <polygon points="25,40 39,40 32,54" fill="#F8FAFC"/>
+  <!-- Suit Lapels -->
+  <polygon points="25,40 20,42 29,53" fill="#334155"/>
+  <polygon points="39,40 44,42 35,53" fill="#334155"/>
+  <!-- Iconic Red/Indigo Tie -->
+  <polygon points="30.5,41 33.5,41 34.5,52 32,56 29.5,52" fill="#EF4444"/>
+  <!-- Pocket Square -->
+  <polygon points="41,49 46,49 45,46" fill="#10B981"/>
+</svg>

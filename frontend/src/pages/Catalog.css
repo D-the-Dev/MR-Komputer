@@ -1,0 +1,339 @@
+.catalog-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.catalog-header-banner {
+  background: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.12) 0%, transparent 70%);
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.catalog-header-content {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.catalog-page-title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  margin: 0.8rem 0 0.5rem;
+}
+
+.catalog-page-desc {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+.catalog-search-wrapper {
+  width: 100%;
+  max-width: 600px;
+}
+
+.catalog-main-content {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+/* Category Tabs (Poin 8: Modern Pill Grid & Hidden Native Scrollbar) */
+.category-tabs-container {
+  position: relative;
+  margin-bottom: 2rem;
+  background-color: rgba(15, 23, 42, 0.65);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-tabs-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.category-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.category-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.1rem;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.category-tab-btn:hover {
+  color: var(--text-primary);
+  border-color: #818cf8;
+  background-color: rgba(79, 70, 229, 0.12);
+  transform: translateY(-1px);
+}
+
+.category-tab-btn.active {
+  background: linear-gradient(135deg, var(--color-primary), #6366f1);
+  border-color: #818cf8;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.38);
+}
+
+.category-scroll-nav {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  flex-shrink: 0;
+  cursor: pointer;
+  z-index: 2;
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-md);
+}
+
+.category-scroll-nav:hover {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .category-tabs-container {
+    padding: 0.65rem 0.5rem;
+    gap: 0.4rem;
+  }
+
+  .category-tabs-scroll {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    padding: 0.15rem 0.25rem;
+  }
+
+  .category-scroll-nav {
+    display: inline-flex;
+  }
+}
+
+/* Controls Bar & Poin 7 Revisi 3: Segmented Sort Pill Bar */
+.catalog-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.9rem 1.15rem;
+  background-color: rgba(15, 23, 42, 0.55);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.catalog-count-info {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.catalog-sort-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.sort-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+.sort-segmented-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem;
+  background-color: #0f172a;
+  border: 1px solid rgba(99, 102, 241, 0.32);
+  border-radius: var(--radius-full);
+  flex-wrap: wrap;
+}
+
+.sort-pill-btn {
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.sort-pill-btn:hover {
+  color: #ffffff;
+  background: rgba(79, 70, 229, 0.16);
+}
+
+.sort-pill-btn.active {
+  background: linear-gradient(135deg, var(--color-primary), #6366f1);
+  border-color: #818cf8;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.35);
+}
+
+.catalog-request-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.48rem 0.9rem;
+  border-radius: var(--radius-full);
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  color: #6ee7b7;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.catalog-request-top-btn:hover {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Grid */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .catalog-header-banner {
+    padding: 2rem 0 1.5rem;
+  }
+
+  .catalog-page-title {
+    font-size: 1.7rem;
+  }
+
+  .catalog-controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.85rem 0.9rem;
+  }
+
+  .catalog-sort-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .sort-segmented-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: var(--radius-md);
+    padding: 0.35rem;
+    gap: 0.35rem;
+  }
+
+  .sort-pill-btn {
+    text-align: center;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .catalog-pagination {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+}
+
+/* Empty & Loading States */
+.catalog-loading-state, .catalog-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem 1rem;
+  text-align: center;
+  gap: 1rem;
+}
+
+.empty-icon {
+  color: var(--text-muted);
+}
+
+.catalog-empty-state h3 {
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+
+.catalog-empty-state p {
+  max-width: 400px;
+  font-size: 0.9rem;
+}
+
+/* Pagination */
+.catalog-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.btn-page {
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+}
+
+.page-indicator {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}

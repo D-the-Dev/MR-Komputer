@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Presentasi SDLC — SPK MR-Komputer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ======================================================================
+       TOP TOOLBAR
+       ====================================================================== -->
+  <header class="deck-topbar">
+    <div class="topbar-brand">
+      <div class="brand-chip" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+          <rect x="9.5" y="9.5" width="5" height="5" rx="0.8"></rect>
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"></path>
+        </svg>
+      </div>
+      <div class="brand-meta">
+        <span class="brand-name">MR-Komputer — Laporan SDLC</span>
+        <span class="brand-sub">Sistem Pendukung Keputusan Perakitan PC Berbasis Kompatibilitas &amp; Daya Listrik Rumah</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <span id="slideCounter" class="slide-counter-pill">01 / 13</span>
+
+      <button id="overviewBtn" type="button" class="tb-btn" title="Lihat semua slide (G)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+        <span>Ikhtisar</span>
+      </button>
+
+      <button id="notesBtn" type="button" class="tb-btn" title="Tampilkan catatan pembicara (N)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg>
+        <span>Catatan</span>
+      </button>
+
+      <button id="fullscreenBtn" type="button" class="tb-btn" title="Mode layar penuh (F)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        <span>Layar Penuh</span>
+      </button>
+
+      <button id="printBtn" type="button" class="tb-btn" title="Cetak atau simpan sebagai PDF">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+        <span>Cetak</span>
+      </button>
+
+      <a id="downloadPptxBtn" href="./Presentasi_SDLC_SPK_MR_Komputer.pptx" download="Presentasi_SDLC_SPK_MR_Komputer.pptx" class="tb-btn tb-btn-primary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        <span>Unduh PPTX</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       MAIN 16:9 SLIDE DECK STAGE
+       ====================================================================== -->
+  <main class="deck-stage">
+    <div class="slide-viewport">
+
+      <!-- ================= SLIDE 1: COVER ================= -->
+      <section class="slide is-active" data-title="Sampul: SPK MR-Komputer" data-stage="Pengantar" data-notes="Buka presentasi dengan memperkenalkan MR-Komputer sebagai Sistem Pendukung Keputusan perakitan PC berbasis web yang dirancang khusus untuk kondisi kelistrikan rumah tangga Indonesia dan katalog 48.716 komponen.">
+        <div class="cover-grid">
+          <div>
+            <div class="cover-badge">LAPORAN SOFTWARE DEVELOPMENT LIFE CYCLE</div>
+            <h1 class="cover-title"><span>MR-Komputer</span><br />Mending Rakit Komputer</h1>
+            <p class="cover-subtitle">
+              Sistem Pendukung Keputusan Perakitan PC Berbasis Kompatibilitas Perangkat Keras dan Daya Listrik Rumah
+            </p>
+
+            <div class="cover-specs-row">
+              <div class="spec-tile">
+                <strong>48.716</strong>
+                <span>Baris Komponen</span>
+              </div>
+              <div class="spec-tile cobalt">
+                <strong>14 Tabel</strong>
+                <span>Basis Data Relasional</span>
+              </div>
+              <div class="spec-tile">
+                <strong>7 Modul</strong>
+                <span>Terintegrasi Penuh</span>
+              </div>
+              <div class="spec-tile copper">
+                <strong>1.000</strong>
+                <span>Pengguna Simultan</span>
+              </div>
+            </div>
+
+            <div class="cover-meta-line">
+              <span><strong>Arsitektur:</strong> React 18 + FastAPI + SQLite WAL / PostgreSQL</span>
+              <span><strong>Status:</strong> Siap Deploy &amp; Terverifikasi</span>
+            </div>
+          </div>
+
+          <div class="cover-visual-card" aria-hidden="true">
+            <svg width="100%" viewBox="0 0 340 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Clean Light-Theme Hardware PCB & CPU Architecture Diagram -->
+              <rect x="14" y="14" width="312" height="252" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+              <!-- PCB Copper/Emerald Traces -->
+              <path d="M56 140 H112 M228 140 H284 M170 50 V94 M170 186 V232" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+              <path d="M74 84 H112 V112 M266 84 H228 V112 M74 196 H112 V168 M266 196 H228 V168" stroke="#93C5FD" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Corner Nodes -->
+              <rect x="28" y="64" width="48" height="36" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+              <text x="52" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="800" fill="#1B4332">SOCKET</text>
+              <text x="52" y="92" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="8" fill="#047857">AM4 / LGA</text>
+
+              <rect x="264" y="64" width="48" height="36" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.3"/>
+              <text x="288" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="800" fill="#1D4ED8">MEMORY</text>
+              <text x="288" y="92" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="8" fill="#2563EB">DDR3–5</text>
+
+              <rect x="28" y="180" width="48" height="36" rx="8" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.3"/>
+              <text x="52" y="196" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="800" fill="#B45309">PLN VA</text>
+              <text x="52" y="208" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="8" fill="#D97706">450–2200+</text>
+
+              <rect x="264" y="180" width="48" height="36" rx="8" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.3"/>
+              <text x="288" y="196" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="800" fill="#1B4332">PSU 80+</text>
+              <text x="288" y="208" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="8" fill="#047857">+30% Safe</text>
+
+              <!-- Top & Bottom Pills -->
+              <rect x="116" y="28" width="108" height="22" rx="11" fill="#1B4332"/>
+              <text x="170" y="42" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#FFFFFF">CATALOGCACHE</text>
+
+              <rect x="116" y="232" width="108" height="22" rx="11" fill="#1D4ED8"/>
+              <text x="170" y="246" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#FFFFFF">BUDGET OPTIMIZER</text>
+
+              <!-- Central CPU Die -->
+              <rect x="112" y="94" width="116" height="92" rx="14" fill="#F8FAFC" stroke="#1B4332" stroke-width="2.2"/>
+              <rect x="124" y="106" width="92" height="68" rx="9" fill="url(#cpuGrad)"/>
+              <text x="170" y="136" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="900" fill="#FFFFFF">SPK ENGINE</text>
+              <text x="170" y="152" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#A7F3D0">10-STEP RULES</text>
+              <text x="170" y="164" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#E2E8F0">29,37 ms / build</text>
+
+              <defs>
+                <linearGradient id="cpuGrad" x1="124" y1="106" x2="216" y2="174" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#1B4332"/>
+                  <stop offset="1" stop-color="#059669"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 2: LATAR BELAKANG & MASALAH ================= -->
+      <section class="slide" data-title="Latar Belakang & Identifikasi Masalah" data-stage="Tahap 1 — Perencanaan" data-notes="Jelaskan empat tantangan nyata perakit PC di Indonesia: ribuan pilihan komponen, keterbatasan meteran PLN 450 hingga 2200 VA, kualitas data harga pasar yang tidak seragam, serta kebutuhan mengunci komponen milik sendiri.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 1 • Perencanaan Sistem</div>
+            <h2 class="slide-title">Latar Belakang &amp; Identifikasi Masalah</h2>
+            <p class="slide-lead">Tantangan utama yang dihadapi perakit PC pemula hingga menengah di Indonesia</p>
+          </div>
+          <span class="stage-pill">SDLC 1.1</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="hw-card accent-emerald">
+              <div class="card-head">
+                <div class="card-icon icon-emerald">01</div>
+                <h3>Kompleksitas 48.716 Komponen</h3>
+              </div>
+              <p>Katalog mencakup 10 kategori perangkat keras dengan aturan soket prosesor, generasi memori DDR3 hingga DDR5, dan panjang kartu grafis terhadap ruang casing yang rawan keliru bila dipilih manual.</p>
+            </div>
+
+            <div class="hw-card accent-copper">
+              <div class="card-head">
+                <div class="card-icon icon-copper">02</div>
+                <h3>Batasan Daya Listrik Rumah PLN</h3>
+              </div>
+              <p>Instalasi rumah tangga di Indonesia beragam dari 450 VA, 900 VA, 1300 VA, hingga 2200 VA+. Tanpa cadangan lonjakan puncak 25%, aliran listrik rumah berisiko terputus saat beban kerja penuh.</p>
+            </div>
+
+            <div class="hw-card accent-cobalt">
+              <div class="card-head">
+                <div class="card-icon icon-cobalt">03</div>
+                <h3>Kualitas Dataset &amp; Harga Pasar</h3>
+              </div>
+              <p>Dataset global mentah kerap mencampurkan RAM laptop SODIMM atau server ECC, memiliki harga nol, dan tidak mencerminkan harga ritel komponen populer di Indonesia.</p>
+            </div>
+
+            <div class="hw-card accent-emerald">
+              <div class="card-head">
+                <div class="card-icon icon-emerald">04</div>
+                <h3>Kebutuhan Kunci Komponen Lama</h3>
+              </div>
+              <p>Sebagian pengguna sudah memiliki komponen di rumah sehingga butuh mekanisme penguncian bernilai Rp 0 tanpa mengurangi anggaran pembelian komponen sisanya.</p>
+            </div>
+          </div>
+
+          <div class="takeaway-bar">
+            <strong>Permasalahan Utama:</strong> Sistem harus menyeimbangkan <strong>5 aspek secara serentak</strong> — kecocokan teknis antar-komponen, batas kapasitas listrik rumah, porsi anggaran per tujuan, komponen yang sudah dimiliki, serta kewajaran harga pasar Indonesia.
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 3: TUJUAN, RUANG LINGKUP & JADWAL ================= -->
+      <section class="slide" data-title="Tujuan, Ruang Lingkup & Jadwal 14 Minggu" data-stage="Tahap 1 — Perencanaan" data-notes="Soroti enam indikator keberhasilan T1 sampai T6, batasan ruang lingkup yang tegas, dan pelaksanaan 14 minggu yang disempurnakan melalui 9 siklus kalibrasi kualitas.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 1 • Perencanaan Sistem</div>
+            <h2 class="slide-title">Tujuan, Ruang Lingkup &amp; Jadwal Pengembangan</h2>
+            <p class="slide-lead">Target terukur T1–T6, batasan sistem, dan linimasa 14 minggu beserta 9 siklus kalibrasi</p>
+          </div>
+          <span class="stage-pill">SDLC 1.2 – 1.4</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-asym">
+            <div class="hw-card">
+              <h3>6 Tujuan &amp; Indikator Keberhasilan</h3>
+              <ul class="clean-list">
+                <li><strong>T1 — SPK Web Utuh:</strong> Seluruh 7 modul frontend &amp; backend terintegrasi dan lulus uji.</li>
+                <li><strong>T2 — Validasi Kompatibilitas:</strong> Soket, DDR, form factor, panjang GPU, iGPU, dan TDP pendingin otomatis terverifikasi.</li>
+                <li><strong>T3 — Proteksi Daya Rumah:</strong> Beban puncak 1,25x aman di bawah plafon VA + buffer PSU minimal 30%.</li>
+                <li><strong>T4 — Rekomendasi Faktual:</strong> Narasi spesifikasi riil, indikator daya, status anggaran, dan diagnosis 6 aspek.</li>
+                <li><strong>T5 — Skalabilitas Publik:</strong> Lulus 1.000 permintaan konkuren dengan rata-rata hitung di bawah 50 ms.</li>
+                <li><strong>T6 — Ramah Pengguna Awam:</strong> Panduan 4 langkah berbahasa Indonesia lugas + ekspor laporan PDF.</li>
+              </ul>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="hw-card tint-mint">
+                <h3>Termasuk Ruang Lingkup</h3>
+                <p>Katalog 10 kategori, Wizard 4 langkah, kunci 7 part, mesin SPK &amp; diagnosis, simulasi harga baru vs bekas, tukar part, template cepat, usulan part, ekspor PDF, dan Panel Admin.</p>
+              </div>
+              <div class="hw-card tint-copper">
+                <h3>Di Luar Ruang Lingkup</h3>
+                <p>Transaksi jual-beli &amp; pembayaran daring, pelacakan stok toko fisik waktu nyata, aplikasi mobile natif Android/iOS, serta overclocking ekstrem di luar spesifikasi pabrikan.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-row">
+            <div class="tl-item">
+              <span class="tl-week">MINGGU 1–4</span>
+              <strong>Analisis &amp; Desain</strong>
+              <span>Audit dataset, aturan pakar, arsitektur 3 lapis, UML &amp; ERD 14 tabel.</span>
+            </div>
+            <div class="tl-item">
+              <span class="tl-week">MINGGU 5–8</span>
+              <strong>Core Backend &amp; SPK</strong>
+              <span>Seeding 48.716 baris, PowerManager, Compatibility &amp; RecommendationEngine.</span>
+            </div>
+            <div class="tl-item">
+              <span class="tl-week">MINGGU 9–11</span>
+              <strong>UI Publik &amp; Panel Admin</strong>
+              <span>Wizard 4 langkah, Hasil &amp; PDF, Panel Admin, sinkron harga ID &amp; CatalogCache.</span>
+            </div>
+            <div class="tl-item">
+              <span class="tl-week">MINGGU 12–14</span>
+              <strong>Uji, Kalibrasi &amp; Deploy</strong>
+              <span>Uji 9 skenario pakar, beban 1.000 user, Revisi 1–9, dan Laporan SDLC final.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 4: RISIKO & MITIGASI ================= -->
+      <section class="slide" data-title="Analisis Risiko & Strategi Mitigasi" data-stage="Tahap 1 — Perencanaan" data-notes="Tunjukkan bahwa setiap risiko teknis nyata—dari RAM laptop SODIMM sampai lonjakan arus 450 VA dan konkurensi 1.000 user—sudah ditangani secara konkret di dalam kode sistem.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 1 • Perencanaan Sistem</div>
+            <h2 class="slide-title">Analisis Risiko Teknis &amp; Strategi Mitigasi</h2>
+            <p class="slide-lead">Enam risiko utama yang diantisipasi langsung melalui aturan pakar dan arsitektur sistem</p>
+          </div>
+          <span class="stage-pill">SDLC 1.5</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="hw-card accent-copper">
+              <h3>Harga Dataset Melenceng</h3>
+              <p><strong>Mitigasi:</strong> Sinkronisasi harga pasar Indonesia berkala, penandaan harga estimasi, dan pengaturan kurs USD ke IDR dinamis oleh Admin.</p>
+            </div>
+            <div class="hw-card accent-rose">
+              <h3>RAM SODIMM &amp; ECC Tercampur</h3>
+              <p><strong>Mitigasi:</strong> Filter regex part-number pabrikan dan migrasi otomatis <code>v8_tdp_sodimm_clean</code> yang memastikan sisa modul non-desktop tepat 0.</p>
+            </div>
+            <div class="hw-card accent-copper">
+              <h3>Jebakan Base TDP 65W</h3>
+              <p><strong>Mitigasi:</strong> Pemetaan TDP efektif hingga 150W untuk Core i9, i7, dan Core Ultra non-K agar kapasitas PSU dan cooler selalu mencukupi.</p>
+            </div>
+            <div class="hw-card accent-rose">
+              <h3>Lonjakan Arus Rumah 450 VA</h3>
+              <p><strong>Mitigasi:</strong> Kunci sistem ke grafis terintegrasi, batasi PSU maksimal 550W, dan terapkan plafon aman 180W hingga 250W.</p>
+            </div>
+            <div class="hw-card accent-cobalt">
+              <h3>Bottleneck CPU &amp; GPU Ekstrem</h3>
+              <p><strong>Mitigasi:</strong> Aturan pakar mewajibkan minimal 6-core untuk GPU kelas menengah ke atas serta pemadanan proporsional pada soket lawas.</p>
+            </div>
+            <div class="hw-card accent-emerald">
+              <h3>Beban 1.000 User &amp; Keamanan</h3>
+              <p><strong>Mitigasi:</strong> CatalogCache in-memory + LRU 512 entri + SQLite WAL, sanitasi XSS/SQLi, rate limiter sliding-window, dan isolasi token admin.</p>
+            </div>
+          </div>
+
+          <div class="takeaway-bar">
+            <strong>Asumsi &amp; Batasan:</strong> Harga bersifat estimasi pasar Indonesia sesuai kurs aktif, daya mengacu pada TDP efektif + margin puncak 25%, dan pada simulasi harga bekas unit Power Supply selalu dikunci beli baru.
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 5: AKTOR, MODUL & BASIS DATA ================= -->
+      <section class="slide" data-title="Aktor, Ruang Modul & Populasi Basis Data" data-stage="Tahap 2 — Analisis Kebutuhan" data-notes="Paparkan pemisahan hak akses antara Pengguna Umum tanpa login dan Administrator terautentikasi, lalu tunjukkan sebaran nyata 48.716 baris komponen di 14 tabel basis data.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 2 • Analisis Kebutuhan</div>
+            <h2 class="slide-title">Profil Aktor &amp; Populasi 14 Tabel Basis Data</h2>
+            <p class="slide-lead">Pemisahan hak akses peran dan distribusi 48.716 baris komponen perangkat keras tervalidasi</p>
+          </div>
+          <span class="stage-pill">SDLC 2.1 – 2.3</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-asym-r">
+            <div style="display:flex; flex-direction:column; gap:11px;">
+              <div class="hw-card tint-mint">
+                <div class="card-head">
+                  <div class="card-icon icon-emerald">U</div>
+                  <h3>Pengguna Umum — Akses Publik</h3>
+                </div>
+                <p>Tanpa kewajiban mendaftar akun. Mengakses Beranda, Katalog 10 kategori &amp; Detail, Wizard Rakit PC 4 Langkah, Halaman Hasil &amp; Tukar Part, Simulasi Harga Bekas, Ekspor PDF, Template Cepat, dan Usulan Tambah Komponen.</p>
+              </div>
+              <div class="hw-card tint-cobalt">
+                <div class="card-head">
+                  <div class="card-icon icon-cobalt">A</div>
+                  <h3>Administrator — Terautentikasi</h3>
+                </div>
+                <p>Masuk melalui JWT/bcrypt atau integrasi Supabase. Mengelola CRUD 10 kategori komponen, CRUD Template, pembaruan kurs USD ke IDR, Sinkronisasi Harga Pasar Indonesia, dan moderasi usulan komponen pengguna.</p>
+              </div>
+              <div class="hw-card">
+                <h3>4 Tabel Operasional SPK</h3>
+                <p><code>quick_templates</code> 6 baris • <code>admins</code> 1 akun • <code>component_requests</code> antrean usulan • <code>system_settings</code> 3 konfigurasi dinamis.</p>
+              </div>
+            </div>
+
+            <div class="hw-card">
+              <h3>Sebaran 48.716 Baris Komponen di 10 Tabel Katalog</h3>
+              <div class="bar-list" style="margin-top:4px;">
+                <div class="bar-row"><span class="bar-label">Memori RAM</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><span class="bar-val">13.198</span></div>
+                <div class="bar-row"><span class="bar-label">Kartu Grafis</span><div class="bar-track"><div class="bar-fill cobalt" style="width:50.3%"></div></div><span class="bar-val">6.636</span></div>
+                <div class="bar-row"><span class="bar-label">Casing PC</span><div class="bar-track"><div class="bar-fill" style="width:50.2%"></div></div><span class="bar-val">6.626</span></div>
+                <div class="bar-row"><span class="bar-label">Penyimpanan</span><div class="bar-track"><div class="bar-fill cobalt" style="width:49.0%"></div></div><span class="bar-val">6.461</span></div>
+                <div class="bar-row"><span class="bar-label">Motherboard</span><div class="bar-track"><div class="bar-fill" style="width:37.7%"></div></div><span class="bar-val">4.973</span></div>
+                <div class="bar-row"><span class="bar-label">Power Supply</span><div class="bar-track"><div class="bar-fill copper" style="width:26.0%"></div></div><span class="bar-val">3.438</span></div>
+                <div class="bar-row"><span class="bar-label">Pendingin CPU</span><div class="bar-track"><div class="bar-fill" style="width:21.6%"></div></div><span class="bar-val">2.851</span></div>
+                <div class="bar-row"><span class="bar-label">Kipas Casing</span><div class="bar-track"><div class="bar-fill cobalt" style="width:20.8%"></div></div><span class="bar-val">2.744</span></div>
+                <div class="bar-row"><span class="bar-label">Prosesor CPU</span><div class="bar-track"><div class="bar-fill" style="width:10.7%"></div></div><span class="bar-val">1.413</span></div>
+                <div class="bar-row"><span class="bar-label">Adaptor Wi-Fi</span><div class="bar-track"><div class="bar-fill copper" style="width:4%"></div></div><span class="bar-val">376</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 6: MODEL KEPUTUSAN — BOBOT & PLAFON DAYA ================= -->
+      <section class="slide" data-title="Model Keputusan: Bobot Anggaran & Plafon Daya" data-stage="Tahap 2 — Analisis Kebutuhan" data-notes="Jelaskan bagaimana MR-Komputer membagi bobot anggaran berbeda untuk Gaming, Editing, dan Office dengan total tepat 1,00 serta menetapkan batas aman daya PC untuk setiap golongan meteran PLN.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 2 • Model Keputusan</div>
+            <h2 class="slide-title">Alokasi Anggaran Berbobot &amp; Plafon Daya Listrik</h2>
+            <p class="slide-lead">Proporsi dana terkalibrasi per profil pemakaian dan batas daya aman instalasi rumah tangga</p>
+          </div>
+          <span class="stage-pill">SDLC 2.4</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-asym">
+            <div>
+              <table class="hw-table">
+                <thead>
+                  <tr>
+                    <th>Kategori Komponen</th>
+                    <th class="ctr">Gaming</th>
+                    <th class="ctr">Editing</th>
+                    <th class="ctr">Office iGPU</th>
+                    <th class="ctr">Office Non-iGPU</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Kartu Grafis</strong></td><td class="ctr"><strong>0,35</strong></td><td class="ctr">0,24</td><td class="ctr">0,00</td><td class="ctr">0,16</td></tr>
+                  <tr><td><strong>Prosesor</strong></td><td class="ctr">0,22</td><td class="ctr"><strong>0,28</strong></td><td class="ctr"><strong>0,30</strong></td><td class="ctr"><strong>0,24</strong></td></tr>
+                  <tr><td><strong>Power Supply 80+</strong></td><td class="ctr">0,11</td><td class="ctr">0,11</td><td class="ctr">0,12</td><td class="ctr">0,10</td></tr>
+                  <tr><td><strong>Motherboard</strong></td><td class="ctr">0,10</td><td class="ctr">0,06</td><td class="ctr">0,16</td><td class="ctr">0,14</td></tr>
+                  <tr><td><strong>Memori RAM</strong></td><td class="ctr">0,09</td><td class="ctr">0,14</td><td class="ctr">0,16</td><td class="ctr">0,14</td></tr>
+                  <tr><td><strong>Penyimpanan SSD</strong></td><td class="ctr">0,07</td><td class="ctr">0,11</td><td class="ctr">0,18</td><td class="ctr">0,15</td></tr>
+                  <tr><td><strong>Casing &amp; Cooler</strong></td><td class="ctr">0,06</td><td class="ctr">0,06</td><td class="ctr">0,08</td><td class="ctr">0,07</td></tr>
+                  <tr><td><strong>Total Validasi Bobot</strong></td><td class="ctr"><span class="status-badge">1,00</span></td><td class="ctr"><span class="status-badge">1,00</span></td><td class="ctr"><span class="status-badge">1,00</span></td><td class="ctr"><span class="status-badge">1,00</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              <div class="hw-card accent-rose">
+                <h3>450 VA • Plafon 180W – 250W</h3>
+                <p>Khusus prosesor bergrafis terintegrasi TDP ≤ 65W, tanpa VGA diskrit, PSU maksimal 550W.</p>
+              </div>
+              <div class="hw-card accent-copper">
+                <h3>900 VA • Plafon 350W – 450W</h3>
+                <p>Mendukung PC kerja dan gaming 1080p hemat daya dengan kapasitas PSU disarankan ≤ 750W.</p>
+              </div>
+              <div class="hw-card accent-cobalt">
+                <h3>1300 VA • Plafon 550W – 700W</h3>
+                <p>Mendukung kombinasi prosesor 6–8 core dan kartu grafis kelas menengah ke atas serta produksi konten.</p>
+              </div>
+              <div class="hw-card accent-emerald">
+                <h3>2200 VA+ • Plafon 900W – 1200W</h3>
+                <p>Ruang daya leluasa untuk konfigurasi gaming kelas atas dan workstation multi-core.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 7: 10 TAHAP ALGORITMA REKOMENDASI ================= -->
+      <section class="slide" data-title="10 Tahap Algoritma Mesin Rekomendasi" data-stage="Tahap 2 — Model Keputusan" data-notes="Pandu audiens mengikuti alur 10 tahap seleksi mesin inferensi dari kiri ke kanan, lalu tekankan tiga formula pengaman utama di bagian bawah: plafon beban puncak 1,25x, buffer PSU 1,30x, dan ruang casing plus margin 10 mm.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 2 • Mesin Inferensi</div>
+            <h2 class="slide-title">10 Tahap Algoritma Mesin Rekomendasi</h2>
+            <p class="slide-lead">Urutan deterministik pemilihan komponen tervalidasi dari penentuan daya hingga narasi faktual</p>
+          </div>
+          <span class="stage-pill">SDLC 2.4</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="pipeline-grid">
+            <div class="pipe-step">
+              <span class="pipe-num">1</span>
+              <h4>Plafon Daya</h4>
+              <p>Hitung batas aman PC dari kapasitas VA dan beban alat rumah.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">2</span>
+              <h4>Redistribusi Dana</h4>
+              <p>Kunci part milik/beli lalu bagi sisa dana secara proporsional.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">3</span>
+              <h4>Seleksi CPU</h4>
+              <p>Nilai skor arsitektur, core, boost clock, dan popularitas pasar ID.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">4</span>
+              <h4>Motherboard</h4>
+              <p>Cocokkan soket, DDR, form factor, kelas VRM, dan Wi-Fi.</p>
+            </div>
+            <div class="pipe-step">
+              <span class="pipe-num">5</span>
+              <h4>Memori RAM</h4>
+              <p>Filter desktop DIMM non-SODIMM/ECC; target 16 GB atau 32 GB+.</p>
+            </div>
+
+            <div class="pipe-step tier-2">
+              <span class="pipe-num">6</span>
+              <h4>Kartu Grafis</h4>
+              <p>Batasi TDP GPU agar beban puncak aman + cegah bottleneck.</p>
+            </div>
+            <div class="pipe-step tier-2">
+              <span class="pipe-num">7</span>
+              <h4>TDP &amp; Puncak</h4>
+              <p>Hitung TDP total efektif, beban puncak 1,25x, dan PSU minimum.</p>
+            </div>
+            <div class="pipe-step tier-2">
+              <span class="pipe-num">8</span>
+              <h4>PSU 80+ Resmi</h4>
+              <p>Pilih PSU ≥ 1,30x TDP bersertifikasi Bronze hingga Titanium.</p>
+            </div>
+            <div class="pipe-step tier-2">
+              <span class="pipe-num">9</span>
+              <h4>Storage &amp; Casing</h4>
+              <p>Utamakan SSD NVMe, rating cooler ≥ TDP CPU, casing ≥ GPU + 10 mm.</p>
+            </div>
+            <div class="pipe-step tier-2">
+              <span class="pipe-num">10</span>
+              <h4>Narasi &amp; Diagnosis</h4>
+              <p>Seimbangkan sisa anggaran dan susun alasan faktual + diagnosis 6 aspek.</p>
+            </div>
+          </div>
+
+          <div class="formula-strip">
+            <div class="formula-chip">
+              <span>Estimasi Beban Puncak</span>
+              <code>P_puncak = round(1,25 × TDP_total) ≤ P_batas</code>
+            </div>
+            <div class="formula-chip">
+              <span>Kapasitas Minimum PSU</span>
+              <code>PSU_min = round(1,30 × TDP_total) • 80+</code>
+            </div>
+            <div class="formula-chip">
+              <span>Validasi Ruang Fisik Casing</span>
+              <code>L_casing_maks ≥ L_gpu + 10 mm</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 8: ARSITEKTUR SISTEM & USE CASE ================= -->
+      <section class="slide" data-title="Arsitektur Tiga Lapis & Alur Operasional" data-stage="Tahap 3 — Perancangan Sistem" data-notes="Tampilkan pemisahan arsitektur tiga lapis antara antarmuka React, lapisan layanan FastAPI bersama CatalogCache in-memory, serta basis data relasional 14 tabel.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 3 • Perancangan Sistem</div>
+            <h2 class="slide-title">Arsitektur Tiga Lapis &amp; Alur Operasional</h2>
+            <p class="slide-lead">Pemisahan tegas antara antarmuka klien, layanan inferensi ber-cache, dan basis data relasional</p>
+          </div>
+          <span class="stage-pill">SDLC 3.1 – 3.3</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="arch-flow">
+            <div class="arch-tier">
+              <span class="arch-tag">Lapisan 1 • Presentasi</span>
+              <h3>Frontend React 18 + Vite 6</h3>
+              <ul class="clean-list">
+                <li>SPA responsif desktop &amp; mobile dengan <code>React.lazy</code> code splitting.</li>
+                <li>7 Modul halaman: Beranda, Katalog, Wizard 4 Langkah, Hasil, Template, Modal Usulan, Admin.</li>
+                <li>Deduplikasi panggilan kurs &amp; fallback lokal saat offline.</li>
+              </ul>
+            </div>
+
+            <div class="arch-arrow">⇄</div>
+
+            <div class="arch-tier t-api">
+              <span class="arch-tag">Lapisan 2 • Layanan &amp; Cache</span>
+              <h3>FastAPI REST + CatalogCache</h3>
+              <ul class="clean-list cobalt">
+                <li>Router terpisah: <code>components</code>, <code>recommendation</code>, <code>templates</code>, <code>admin</code>.</li>
+                <li>Service Layer terisolasi: PowerManager, CompatibilityEngine, BudgetOptimizer, RecommendationEngine.</li>
+                <li>In-memory snapshot 48.716 baris + LRU Cache 512 entri + GZip &amp; Security Headers.</li>
+              </ul>
+            </div>
+
+            <div class="arch-arrow">⇄</div>
+
+            <div class="arch-tier t-db">
+              <span class="arch-tag">Lapisan 3 • Persistensi</span>
+              <h3>SQLite WAL / PostgreSQL</h3>
+              <ul class="clean-list copper">
+                <li>14 tabel ORM SQLAlchemy dengan indeks komposit multi-kolom.</li>
+                <li>Migrasi bersih otomatis <code>v8_tdp_sodimm_clean</code> saat startup.</li>
+                <li>Sinkronisasi harga pasar Indonesia &amp; invalidasi cache instan.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="hw-card">
+              <h3>Activity 1 — Wizard 4 Langkah</h3>
+              <p>Pengaturan daya VA, tujuan, filter kunci berantai 7 slot, target anggaran Rupiah, dan validasi skema Pydantic.</p>
+            </div>
+            <div class="hw-card">
+              <h3>Activity 2 — Inferensi &amp; Tukar Part</h3>
+              <p>Cek rate limiter &amp; LRU cache, eksekusi 10 langkah aturan pakar, tampilkan hasil, serta validasi ulang via <code>/api/diagnose</code>.</p>
+            </div>
+            <div class="hw-card">
+              <h3>Activity 3 — Operasional Admin</h3>
+              <p>Autentikasi JWT/Supabase, validasi payload non-negatif, lock tugas sinkronisasi harga, dan <code>CatalogCache.invalidate()</code>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 9: RANCANGAN BASIS DATA & ANTARMUKA ================= -->
+      <section class="slide" data-title="Rancangan Basis Data ERD & Pemetaan Halaman" data-stage="Tahap 3 — Perancangan Sistem" data-notes="Jelaskan pengelompokan 14 tabel ERD beserta 6 aturan relasi logis antar-komponen dan bagaimana setiap modul dipetakan ke rute halaman React.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 3 • Perancangan Sistem</div>
+            <h2 class="slide-title">Rancangan Basis Data 14 Tabel &amp; Pemetaan Halaman</h2>
+            <p class="slide-lead">Kelompok entitas ERD berindeks komposit dan struktur rute antarmuka pengguna</p>
+          </div>
+          <span class="stage-pill">SDLC 3.4 – 3.5</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="hw-card">
+              <h3>4 Kelompok Entitas ERD &amp; Relasi Logis</h3>
+              <ul class="clean-list">
+                <li><strong>Komponen Inti:</strong> <code>cpus</code>, <code>motherboards</code>, <code>memories</code>, <code>video_cards</code>.</li>
+                <li><strong>Daya, Termal &amp; Casing:</strong> <code>power_supplies</code>, <code>cpu_coolers</code>, <code>cases</code>, <code>case_fans</code>.</li>
+                <li><strong>Penyimpanan &amp; Jaringan:</strong> <code>storages</code>, <code>wireless_cards</code>.</li>
+                <li><strong>Operasional &amp; Admin:</strong> <code>quick_templates</code>, <code>admins</code>, <code>component_requests</code>, <code>system_settings</code>.</li>
+              </ul>
+              <div style="margin-top:8px; padding:9px 11px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-family:var(--font-mono); font-size:0.71rem; color:#1e3a8a; line-height:1.5;">
+                cpus.socket = motherboards.socket<br/>
+                motherboards.ddr_type = memories.speed_type<br/>
+                cpus.tdp ≤ cpu_coolers.tdp_rating<br/>
+                video_cards.length + 10 mm ≤ cases.max_gpu_length<br/>
+                total_tdp × 1,30 ≤ power_supplies.wattage
+              </div>
+            </div>
+
+            <div>
+              <table class="hw-table">
+                <thead>
+                  <tr>
+                    <th>Rute / Area</th>
+                    <th>Fungsi Utama Antarmuka</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>/</code></td><td>Beranda dengan animasi masuk &amp; gulir ringan, statistik katalog, dan pratinjau template.</td></tr>
+                  <tr><td><code>/catalog</code></td><td>Pencarian 10 kategori komponen, sortir, paginasi, dan halaman detail spesifikasi teknis.</td></tr>
+                  <tr><td><code>/builder</code></td><td>Wizard 4 Langkah: daya rumah, tujuan, kunci 7 komponen berantai, dan anggaran Rupiah.</td></tr>
+                  <tr><td><code>/result</code></td><td>Hasil rakitan, PowerIndicator, BudgetBar, Diagnosis 6 aspek, simulasi bekas, tukar part &amp; PDF.</td></tr>
+                  <tr><td><code>/templates</code></td><td>Kumpulan referensi rakitan siap pakai dengan filter tujuan, daya rumah, dan modal rincian.</td></tr>
+                  <tr><td><code>/admin</code></td><td>Portal Admin terautentikasi: CRUD 10 kategori, Template, Kurs, Sinkron Harga &amp; Moderasi Usulan.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 10: IMPLEMENTASI, KEAMANAN & KINERJA ================= -->
+      <section class="slide" data-title="Implementasi, Keamanan & Optimasi Kinerja" data-stage="Tahap 4 — Implementasi" data-notes="Tekankan pendekatan pembangunan 4 fase, lapisan pertahanan keamanan API dan form publik, serta teknik optimasi yang membuat aplikasi mampu melayani 1.000 pengguna simultan.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 4 • Implementasi &amp; Pengembangan</div>
+            <h2 class="slide-title">Strategi Pembangunan, Keamanan &amp; Optimasi Kinerja</h2>
+            <p class="slide-lead">Pembangunan bertahap 4 fase yang diperkuat pertahanan keamanan berlapis dan cache in-memory</p>
+          </div>
+          <span class="stage-pill">SDLC 4.1 – 4.2</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="hw-card accent-emerald">
+              <div class="card-head">
+                <div class="card-icon icon-emerald">01</div>
+                <h3>4 Fase Pembangunan</h3>
+              </div>
+              <ul class="clean-list">
+                <li><strong>Fase 1:</strong> 14 model SQLAlchemy, seeding 48.716 baris, migrasi bersih, dan API katalog.</li>
+                <li><strong>Fase 2:</strong> PowerManager, CompatibilityEngine, BudgetOptimizer, dan mesin inferensi.</li>
+                <li><strong>Fase 3:</strong> Antarmuka publik lengkap, simulasi harga bekas, tukar part, dan ekspor PDF.</li>
+                <li><strong>Fase 4:</strong> Panel Admin, sinkron harga ID, CatalogCache, audit keamanan, dan UX copywriting.</li>
+              </ul>
+            </div>
+
+            <div class="hw-card accent-cobalt">
+              <div class="card-head">
+                <div class="card-icon icon-cobalt">02</div>
+                <h3>Keamanan Berlapis</h3>
+              </div>
+              <ul class="clean-list cobalt">
+                <li>ORM SQLAlchemy berparameter antiserangan SQL Injection.</li>
+                <li>Filter sanitasi anti-XSS &amp; anti-SQLi pada formulir publik.</li>
+                <li>Rate limiter sliding-window per IP: 8/mnt login, 5/10 mnt usulan, 40/mnt rekomendasi.</li>
+                <li>Header ASGI murni: <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy</code>.</li>
+                <li>Isolasi ketat token lokal saat mode autentikasi Supabase aktif.</li>
+              </ul>
+            </div>
+
+            <div class="hw-card accent-copper">
+              <div class="card-head">
+                <div class="card-icon icon-copper">03</div>
+                <h3>Optimasi Kinerja</h3>
+              </div>
+              <ul class="clean-list copper">
+                <li><code>CatalogCache</code> in-memory baca-saja dengan invalidasi instan saat Admin memperbarui data.</li>
+                <li>LRU Cache 512 entri untuk hasil rekomendasi berulang.</li>
+                <li>SQLite mode WAL + <code>admin_heavy_task_lock</code> cegah bentrok tugas berat.</li>
+                <li>Kompresi GZip, <code>React.lazy</code> code splitting, dan deduplikasi request kurs.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="takeaway-bar">
+            <strong>Kualitas UX Writing:</strong> Seluruh teks antarmuka dan narasi rekomendasi telah diaudit agar faktual berbasis spesifikasi riil, lugas, dan bebas klaim berlebihan maupun penjelas kurung yang tidak perlu.
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 11: HASIL PENGUJIAN & BENCHMARK ================= -->
+      <section class="slide" data-title="Hasil Pengujian & Benchmark 1.000 Pengguna" data-stage="Tahap 5 — Pengujian Sistem" data-notes="Tunjukkan bukti verifikasi kuantitatif: seluruh 14 skenario uji TC-01 hingga TC-14 lulus, 1.000 permintaan simultan 100% HTTP 200 OK pada 98,4 req/dtk, dan rata-rata komputasi hanya 29,37 ms per rakitan.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 5 • Pengujian Sistem</div>
+            <h2 class="slide-title">Hasil Verifikasi Menyeluruh &amp; Uji Beban 1.000 Pengguna</h2>
+            <p class="slide-lead">Empat metode uji: Black Box, 9 Skenario Pakar, Keamanan API, dan Beban Konkurensi</p>
+          </div>
+          <span class="stage-pill">SDLC 5.0</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-4">
+            <div class="kpi-card">
+              <div class="kpi-val">14 / 14</div>
+              <div class="kpi-lbl">Skenario Uji Lulus</div>
+              <div class="kpi-sub">TC-01 hingga TC-14</div>
+            </div>
+            <div class="kpi-card cobalt">
+              <div class="kpi-val">100%</div>
+              <div class="kpi-lbl">HTTP 200 OK</div>
+              <div class="kpi-sub">1.000 Permintaan Simultan</div>
+            </div>
+            <div class="kpi-card copper">
+              <div class="kpi-val">98,4</div>
+              <div class="kpi-lbl">Permintaan / Detik</div>
+              <div class="kpi-sub">Throughput Konkuren</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-val">29,37 ms</div>
+              <div class="kpi-lbl">Waktu Hitung / Rakitan</div>
+              <div class="kpi-sub">264,34 ms untuk 9 build</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="hw-card">
+              <h3>Verifikasi Aturan Pakar &amp; Integritas Data</h3>
+              <ul class="clean-list">
+                <li><strong>TC-01 &amp; TC-02:</strong> 9 skenario 450 VA–2200 VA+ optimal; anggaran Rp 20 jt pada 450 VA tetap aman 115W dengan PSU ≤ 550W.</li>
+                <li><strong>TC-03 &amp; TC-04:</strong> Proteksi VRM H610 menolak CPU panas seri i7/i9; penguncian DDR3 memadukan soket lawas tepat.</li>
+                <li><strong>TC-05 &amp; TC-06:</strong> Resolusi tepat RTX 4060 tanpa tertukar varian Ti; sisa RAM SODIMM dan ECC tepat 0 baris.</li>
+              </ul>
+            </div>
+
+            <div class="hw-card">
+              <h3>Verifikasi Keamanan API, Cache &amp; Frontend</h3>
+              <ul class="clean-list cobalt">
+                <li><strong>TC-07 &amp; TC-08:</strong> Masukan tidak wajar ditolak HTTP 422; harga negatif Admin ditolak HTTP 400.</li>
+                <li><strong>TC-09 – TC-11:</strong> Invalidasi kurs instan, rate limiter menolak dengan HTTP 429, dan isolasi token Supabase menolak token lokal 401/403.</li>
+                <li><strong>TC-13 &amp; TC-14:</strong> Unit test <code>api.js</code> lulus seluruh asersi dan build produksi Vite selesai bersih tanpa error.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 12: LAMPIRAN EMPIRIS ================= -->
+      <section class="slide" data-title="Data Empiris: 9 Skenario Pakar & 5 Template" data-stage="Lampiran Data Empiris" data-notes="Tampilkan hasil keluaran riil mesin rekomendasi pada kurs Rp 18.000 per USD di seluruh rentang daya 450 VA hingga 2200 VA+, serta lima template bawaan terkurasi.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Lampiran A &amp; B • Data Empiris Aktual</div>
+            <h2 class="slide-title">Hasil 9 Skenario Kalibrasi Pakar &amp; 5 Template Bawaan</h2>
+            <p class="slide-lead">Pengujian aktual pada kurs acuan Rp 18.000 per USD dengan status seluruh skenario Optimal</p>
+          </div>
+          <span class="stage-pill">Lampiran</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-asym">
+            <div>
+              <table class="hw-table">
+                <thead>
+                  <tr>
+                    <th>Skenario Uji</th>
+                    <th class="ctr">Plafon</th>
+                    <th>CPU &amp; GPU Terpilih</th>
+                    <th class="ctr">TDP / PSU</th>
+                    <th class="ctr">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>1. Office 450 VA</strong> • Rp 5,5 Jt</td><td class="ctr">250W</td><td>Ryzen 5 4600G • Grafis Bawaan</td><td class="ctr">115W / 550W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>2. Gaming 900 VA</strong> • Rp 9,0 Jt</td><td class="ctr">450W</td><td>Core i5-12400F • RX 5700 XT</td><td class="ctr">340W / 550W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>3. Gaming 900 VA</strong> • Rp 12,6 Jt</td><td class="ctr">450W</td><td>Core i5-14400F • RTX 5050</td><td class="ctr">245W / 650W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>4. Gaming 1300 VA</strong> • Rp 16 Jt</td><td class="ctr">700W</td><td>Ryzen 7 5700X3D • RX 6700 XT</td><td class="ctr">385W / 650W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>5. Gaming 2200 VA</strong> • Rp 27 Jt</td><td class="ctr">900W</td><td>Ryzen 5 7600X3D • RTX 5070</td><td class="ctr">365W / 650W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>6. Gaming 2200 VA</strong> • Rp 40 Jt</td><td class="ctr">900W</td><td>Ryzen 7 9800X3D • RTX 4080</td><td class="ctr">490W / 750W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>7. Editing 2200 VA</strong> • Rp 32 Jt</td><td class="ctr">900W</td><td>Core Ultra 7 265K • RTX 5070 • 64GB</td><td class="ctr">425W / 750W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>8. Office 1300 VA</strong> • Rp 8,0 Jt</td><td class="ctr">550W</td><td>Ryzen 5 5600G • Grafis Bawaan</td><td class="ctr">115W / 550W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                  <tr><td><strong>9. Editing 900 VA</strong> • Rp 14 Jt</td><td class="ctr">450W</td><td>Core i5-14500 • RX 6600 • 32GB</td><td class="ctr">277W / 650W</td><td class="ctr"><span class="status-badge">Optimal</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="hw-card">
+              <h3>5 Template Siap Pakai Terkurasi</h3>
+              <ul class="clean-list">
+                <li><strong>Gaming 1300 VA+:</strong> Ryzen 7 7800X3D + RTX 5070 Ti • 420W • Rp 31,50 Jt.</li>
+                <li><strong>Gaming 900 VA:</strong> Ryzen 5 7600X + RTX 3060 12GB • 295W • Rp 17,64 Jt.</li>
+                <li><strong>Editing 1300 VA+:</strong> Ryzen 9 9950X3D + RX 9060 XT • 380W • Rp 29,16 Jt.</li>
+                <li><strong>Office 900 VA:</strong> Ryzen 5 5600G • 115W • Rp 7,79 Jt.</li>
+                <li><strong>Office 450 VA:</strong> Ryzen 5 5600G Hemat Daya • 115W • Rp 7,83 Jt.</li>
+              </ul>
+              <div style="margin-top:auto; padding:9px 11px; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; font-size:0.75rem; color:#1b4332;">
+                Seluruh template bawaan telah diselaraskan deskripsinya secara faktual dan dapat dibuka langsung pada halaman Hasil &amp; Analisis.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SLIDE 13: PENERAPAN, PEMELIHARAAN & PENUTUP ================= -->
+      <section class="slide" data-title="Penerapan, Pemeliharaan & Penutup" data-stage="Tahap 6 & 7 — Deploy & Evaluasi" data-notes="Tutup presentasi dengan memaparkan kesiapan deployment lokal maupun cloud, siklus pemeliharaan kurs dan katalog oleh Admin, serta kesiapan sistem MR-Komputer untuk masyarakat luas.">
+        <div class="slide-header">
+          <div>
+            <div class="slide-kicker">Tahap 6 &amp; 7 • Penerapan &amp; Pemeliharaan</div>
+            <h2 class="slide-title">Penerapan Produksi &amp; Pemeliharaan Berkelanjutan</h2>
+            <p class="slide-lead">Langkah deployment fleksibel lokal maupun cloud serta tata kelola pembaruan jangka panjang</p>
+          </div>
+          <span class="stage-pill">SDLC 6 – 7</span>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="hw-card accent-emerald">
+              <div class="card-head">
+                <div class="card-icon icon-emerald">T6</div>
+                <h3>4 Langkah Penerapan Produksi</h3>
+              </div>
+              <ul class="clean-list">
+                <li><strong>Server Backend:</strong> Jalankan FastAPI via Uvicorn multi-worker dengan konfigurasi <code>SECRET_KEY</code>, <code>DATABASE_URL</code>, dan <code>ALLOWED_ORIGINS</code>.</li>
+                <li><strong>Build Frontend:</strong> Jalankan <code>npm run build</code> dengan pemisahan bundel vendor dan konfigurasi <code>VITE_API_URL</code>.</li>
+                <li><strong>Inisialisasi Otomatis:</strong> Startup otomatis menjalankan migrasi bersih <code>v8_tdp_sodimm_clean</code>, sinkron harga ID, dan pemanasan <code>CatalogCache</code>.</li>
+                <li><strong>Peluncuran Lokal:</strong> Aktifkan penuh lewat <code>start.bat</code> dan verifikasi status sistem pada <code>/api/health</code>.</li>
+              </ul>
+            </div>
+
+            <div class="hw-card accent-cobalt">
+              <div class="card-head">
+                <div class="card-icon icon-cobalt">T7</div>
+                <h3>4 Pilar Pemeliharaan &amp; Evaluasi</h3>
+              </div>
+              <ul class="clean-list cobalt">
+                <li><strong>Kurs &amp; Harga Pasar:</strong> Pembaruan kurs USD ke IDR dan sinkronisasi harga pasar Indonesia berkala dengan invalidasi cache otomatis.</li>
+                <li><strong>Ekspansi Katalog:</strong> Moderasi antrean <code>component_requests</code> untuk memasukkan seri CPU dan GPU keluaran terbaru.</li>
+                <li><strong>Evaluasi Aturan Pakar:</strong> Penyesuaian bobot generasi arsitektur dan profil TDP efektif mengikuti perkembangan pasar perangkat keras.</li>
+                <li><strong>Peta Jalan Lanjutan:</strong> Perbandingan dua rakitan berdampingan, tautan berbagi permanen, serta pembaruan harga terjadwal.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="takeaway-bar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <span><strong>Terima Kasih — SPK MR-Komputer Siap Digunakan.</strong> Merakit PC kini lebih terukur, kompatibel, dan sesuai daya listrik rumah tangga Indonesia.</span>
+            <span class="status-badge">SIAP DEPLOY • 100% TERVERIFIKASI</span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       BOTTOM NAVIGATION BAR & PROGRESS RAIL
+       ====================================================================== -->
+  <footer class="deck-bottombar">
+    <div class="progress-rail-wrap">
+      <div id="progressRail" class="progress-rail" title="Klik untuk melompat ke slide tertentu">
+        <div id="progressFill" class="progress-fill" style="width: 7.69%"></div>
+      </div>
+      <div class="kbd-hints">
+        <span><kbd>←</kbd> <kbd>→</kbd> Navigasi</span>
+        <span><kbd>G</kbd> Ikhtisar</span>
+        <span><kbd>N</kbd> Catatan</span>
+        <span><kbd>F</kbd> Layar Penuh</span>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <button id="prevBtn" type="button" class="tb-btn">← Sebelumnya</button>
+      <button id="nextBtn" type="button" class="tb-btn tb-btn-primary">Selanjutnya →</button>
+    </div>
+  </footer>
+
+  <!-- Speaker Notes Drawer -->
+  <aside id="notesDrawer" class="notes-drawer" aria-live="polite">
+    <div class="notes-header">
+      <strong>Catatan Pembicara</strong>
+      <button id="notesClose" type="button" class="tb-btn" style="padding:3px 8px; font-size:0.72rem;">Tutup</button>
+    </div>
+    <p id="notesText" class="notes-text"></p>
+  </aside>
+
+  <!-- Overview Grid Modal -->
+  <div id="overviewModal" class="overview-modal" role="dialog" aria-modal="true" aria-label="Ikhtisar Slide">
+    <div class="overview-panel">
+      <div class="overview-top">
+        <h3>Ikhtisar 13 Slide Presentasi SDLC MR-Komputer</h3>
+        <button id="overviewClose" type="button" class="tb-btn">Tutup</button>
+      </div>
+      <div id="overviewGrid" class="overview-grid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="deckToast" class="deck-toast" role="status" aria-live="polite"></div>
+
+  <script src="./script.js"></script>
+</body>
+</html>

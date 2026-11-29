@@ -1,0 +1,221 @@
+.diagnosis-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all var(--transition-normal);
+}
+
+.diagnosis-card.is-healthy {
+  border-left: 4px solid var(--color-secondary);
+}
+
+.diagnosis-card.has-error {
+  border-left: 4px solid var(--color-danger);
+  background-color: rgba(239, 68, 68, 0.03);
+}
+
+.diagnosis-card-header {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.02);
+  user-select: none;
+  gap: 1rem;
+}
+
+.diagnosis-card-header:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.diagnosis-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.diagnosis-badge-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+  border-radius: var(--radius-md);
+}
+
+.has-error .diagnosis-badge-icon {
+  background-color: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.diagnosis-main-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.diagnosis-subtitle {
+  font-size: 0.825rem;
+  color: var(--text-secondary);
+}
+
+.diagnosis-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.diag-toggle-btn {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem;
+  border-radius: var(--radius-sm);
+}
+
+.diag-toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+}
+
+.diagnosis-card-content {
+  padding: 1.5rem;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.checks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-darker);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+
+.diag-pass {
+  color: var(--color-secondary);
+}
+
+.diag-warning {
+  color: var(--color-accent);
+}
+
+.diag-error {
+  color: var(--color-danger);
+}
+
+.check-text-area {
+  flex: 1;
+}
+
+.check-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.3rem;
+}
+
+.check-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.check-status-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+}
+
+.tag-pass, .tag-true {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
+}
+
+.tag-warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.tag-error, .tag-false {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+.check-description {
+  font-size: 0.825rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Explanations section */
+.explanations-section {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.explanations-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.explanations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.85rem;
+}
+
+.explanation-bubble {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.comp-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #818cf8;
+  letter-spacing: 0.05em;
+}
+
+.explanation-bubble p {
+  font-size: 0.825rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .diagnosis-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .diagnosis-header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
