@@ -121,56 +121,72 @@ class RecommendationEngine:
         # Langkah 2: Evaluasi & Seleksi Komponen Terkunci (Locked Components)
         # Poin 27: Resolusi komponen terkunci terlebih dahulu dan kurangi dari anggaran
         # ---------------------------------------------------------------------
-        locked_cpu = cls._resolve_component(CPU, locked.get("cpu"), db)
-        locked_mobo = cls._resolve_component(Motherboard, locked.get("motherboard"), db)
-        locked_ram = cls._resolve_component(Memory, locked.get("ram") or locked.get("memory"), db)
-        locked_gpu = cls._resolve_component(VideoCard, locked.get("gpu") or locked.get("video_card") or locked.get("vga"), db)
-        locked_psu = cls._resolve_component(PowerSupply, locked.get("psu") or locked.get("power_supply"), db)
-        locked_case = cls._resolve_component(Case, locked.get("case") or locked.get("casing"), db)
-        locked_cooler = cls._resolve_component(CPUCooler, locked.get("cooler") or locked.get("cpu_cooler"), db)
-        locked_storage = cls._resolve_component(Storage, locked.get("storage"), db)
+        raw_lock_map = {
+            "cpu": locked.get("cpu"),
+            "motherboard": locked.get("motherboard"),
+            "ram": locked.get("ram") or locked.get("memory"),
+            "gpu": locked.get("gpu") or locked.get("video_card") or locked.get("vga"),
+            "psu": locked.get("psu") or locked.get("power_supply"),
+            "case": locked.get("case") or locked.get("casing"),
+            "cooler": locked.get("cooler") or locked.get("cpu_cooler"),
+            "storage": locked.get("storage"),
+        }
+        locked_cpu = cls._resolve_component(CPU, raw_lock_map["cpu"], db)
+        locked_mobo = cls._resolve_component(Motherboard, raw_lock_map["motherboard"], db)
+        locked_ram = cls._resolve_component(Memory, raw_lock_map["ram"], db)
+        locked_gpu = cls._resolve_component(VideoCard, raw_lock_map["gpu"], db)
+        locked_psu = cls._resolve_component(PowerSupply, raw_lock_map["psu"], db)
+        locked_case = cls._resolve_component(Case, raw_lock_map["case"], db)
+        locked_cooler = cls._resolve_component(CPUCooler, raw_lock_map["cooler"], db)
+        locked_storage = cls._resolve_component(Storage, raw_lock_map["storage"], db)
 
-        # Poin 12: Identifikasi komponen terkunci yang sudah dimiliki pengguna di rumah (Rp 0)
+        resolved_lock_objs = {
+            "cpu": locked_cpu,
+            "motherboard": locked_mobo,
+            "ram": locked_ram,
+            "gpu": locked_gpu,
+            "psu": locked_psu,
+            "case": locked_case,
+            "cooler": locked_cooler,
+            "storage": locked_storage,
+        }
+        unresolved_lock_labels = [
+            cat.upper() for cat, raw_v in raw_lock_map.items()
+            if raw_v is not None and str(raw_v).strip() != "" and resolved_lock_objs[cat] is None
+        ]
+
+        # Poin 12 + Guard Keamanan: Status 'Sudah Dimiliki (Rp 0)' HANYA berlaku pada komponen yang benar-benar dikunci!
         raw_owned = getattr(request, "owned_component_keys", None) or []
-        owned_keys = set()
+        requested_owned = set()
         for k in raw_owned:
             k_norm = str(k).lower().strip()
-            owned_keys.add(k_norm)
             if k_norm in ["vga", "gpu", "video_card"]:
-                owned_keys.update(["vga", "gpu", "video_card"])
+                requested_owned.add("gpu")
             elif k_norm in ["case", "casing"]:
-                owned_keys.update(["case", "casing"])
+                requested_owned.add("case")
             elif k_norm in ["ram", "memory"]:
-                owned_keys.update(["ram", "memory"])
+                requested_owned.add("ram")
             elif k_norm in ["cooler", "cpu_cooler"]:
-                owned_keys.update(["cooler", "cpu_cooler"])
+                requested_owned.add("cooler")
             elif k_norm in ["psu", "power_supply"]:
-                owned_keys.update(["psu", "power_supply"])
+                requested_owned.add("psu")
+            elif k_norm in ["cpu", "motherboard", "storage"]:
+                requested_owned.add(k_norm)
+
+        owned_keys = {k for k in requested_owned if resolved_lock_objs.get(k) is not None}
 
         locked_prices: Dict[str, float] = {}
-        if locked_cpu and locked_cpu.price:
-            locked_prices["cpu"] = 0.0 if "cpu" in owned_keys else float(locked_cpu.price)
-        if locked_mobo and locked_mobo.price:
-            locked_prices["motherboard"] = 0.0 if "motherboard" in owned_keys else float(locked_mobo.price)
-        if locked_ram and locked_ram.price:
-            locked_prices["ram"] = 0.0 if "ram" in owned_keys else float(locked_ram.price)
-        if locked_gpu and locked_gpu.price:
-            locked_prices["gpu"] = 0.0 if "gpu" in owned_keys else float(locked_gpu.price)
-        if locked_psu and locked_psu.price:
-            locked_prices["psu"] = 0.0 if "psu" in owned_keys else float(locked_psu.price)
-        if locked_case and locked_case.price:
-            locked_prices["case"] = 0.0 if "case" in owned_keys else float(locked_case.price)
-        if locked_cooler and locked_cooler.price:
-            locked_prices["cooler"] = 0.0 if "cooler" in owned_keys else float(locked_cooler.price)
-        if locked_storage and locked_storage.price:
-            locked_prices["storage"] = 0.0 if "storage" in owned_keys else float(locked_storage.price)
+        for k, obj in resolved_lock_objs.items():
+            if obj and obj.price:
+                locked_prices[k] = 0.0 if k in owned_keys else float(obj.price)
 
         initial_cpu_has_igpu = cpu_has_igpu(locked_cpu) if locked_cpu else True
         allocated_budgets = BudgetOptimizer.allocate_budget(
             request.max_budget,
             purpose,
             locked_prices=locked_prices,
-            cpu_has_igpu_flag=initial_cpu_has_igpu
+            cpu_has_igpu_flag=initial_cpu_has_igpu,
+            home_power_watt=request.home_power_watt
         )
 
         # ---------------------------------------------------------------------
@@ -187,21 +203,32 @@ class RecommendationEngine:
                 cpu_filters["socket"] = locked_mobo.socket
             elif locked_ram and locked_ram.speed_type:
                 cpu_filters["ddr_type"] = locked_ram.speed_type
-            if purpose == "office" or request.home_power_watt <= 450:
+            if purpose == "office" or (request.home_power_watt <= 450 and not locked_gpu):
                 cpu_filters["has_integrated_graphics"] = True
                 cpu_filters["max_tdp"] = 65
                 if request.home_power_watt <= 450:
                     cpu_filters["max_cores"] = 8
                     cpu_filters["low_power_450va"] = True
-            elif request.max_budget >= 500 and not cpu_filters.get("socket") and not cpu_filters.get("ddr_type"):
-                # Untuk rakitan modern >= $500, utamakan minimal 6-core
+            elif request.home_power_watt <= 450 and locked_gpu:
+                # Pengguna memaksa mengunci VGA diskrit pada 450VA: pilih CPU hemat daya 65W tanpa membuang dana di APU G
+                cpu_filters["max_tdp"] = 65
+                cpu_filters["max_cores"] = 8
+                cpu_filters["low_power_450va"] = True
+            elif (
+                (request.max_budget >= 470 or (locked_gpu and ((locked_gpu.price or 0) >= 220 or PowerManager.get_effective_gpu_tdp(locked_gpu) >= 150)))
+                and not cpu_filters.get("socket")
+                and "DDR3" not in str(cpu_filters.get("ddr_type") or "").upper()
+            ):
+                # Untuk rakitan modern >= $470 atau saat mendampingi VGA menengah-atas terkunci, wajibkan minimal 6-core
                 cpu_filters["min_cores"] = 6
 
-            # Kalibrasi Pakar Revisi 9: GPU-First Platform Tiering untuk Gaming < $660
-            # agar anggaran tidak habis di Motherboard/RAM AM5 dan GPU bisa naik ke RX 6600 / RTX 3060 / 4060
+            # Kalibrasi Konsultan: Platform DDR4 Value (AM4 / LGA1700 DDR4) untuk Gaming < $660 & Desain/Editing < $780
+            # agar dana tidak tersedot di Motherboard/RAM AM5 dan bisa naik ke RTX 3060 12GB / RTX 4060 + RAM 32GB!
             if (
-                purpose == "gaming"
-                and request.max_budget < 660.0
+                (
+                    (purpose == "gaming" and request.max_budget < 660.0)
+                    or (purpose == "editing" and request.max_budget < 780.0)
+                )
                 and request.home_power_watt > 450
                 and not locked_mobo
                 and not locked_ram
@@ -214,11 +241,17 @@ class RecommendationEngine:
                 cpu_filters["max_tdp"] = min(cpu_filters.get("max_tdp", 250), 65)
                 cpu_filters["disallow_high_power_or_k"] = True
 
-            # Poin 6 (Revisi 3): Jika PSU dikunci, pastikan TDP CPU + (TDP GPU terkunci) + 50W <= kapasitas aman PSU
+            # Poin 6 (Revisi 3): Jika PSU dikunci, pastikan TDP efektif CPU + TDP efektif GPU + 50W <= kapasitas aman PSU
             if locked_psu:
-                reserved_gpu_tdp = (locked_gpu.tdp or 120) if locked_gpu else (0 if (purpose == "office" or request.home_power_watt <= 450) else 100)
+                reserved_gpu_tdp = (
+                    PowerManager.get_effective_gpu_tdp(locked_gpu)
+                    if locked_gpu
+                    else (0 if (purpose == "office" or request.home_power_watt <= 450) else min(130, max(75, int((locked_psu_max_tdp - 115) * 0.65))))
+                )
                 max_cpu_tdp_by_psu = max(65, locked_psu_max_tdp - reserved_gpu_tdp - 50)
                 cpu_filters["max_tdp"] = min(cpu_filters.get("max_tdp", 250), max_cpu_tdp_by_psu)
+                if max_cpu_tdp_by_psu <= 90:
+                    cpu_filters["disallow_high_power_or_k"] = True
 
             selected_cpu = BudgetOptimizer.find_best_in_budget(
                 "cpu",
@@ -267,15 +300,19 @@ class RecommendationEngine:
                 request.max_budget,
                 purpose,
                 locked_prices=locked_prices,
-                cpu_has_igpu_flag=False
+                cpu_has_igpu_flag=False,
+                home_power_watt=request.home_power_watt
             )
 
-        # Tentukan Motherboard
+        # Tentukan Motherboard (Proteksi VRM Ketat untuk CPU TDP Efektif >= 95W / Seri K / X / i7 / i9 / Ryzen 7 / 9)
         is_enthusiast_cpu = _is_high_heat_no_box_cpu(selected_cpu)
         cpu_name_low = (selected_cpu.name or "").lower() if selected_cpu else ""
+        sel_cpu_eff_tdp = PowerManager.get_effective_cpu_tdp(selected_cpu) if selected_cpu else 65
         is_high_tier_cpu = bool(
             selected_cpu and (
-                (selected_cpu.price or 0) > 250
+                sel_cpu_eff_tdp >= 95
+                or is_enthusiast_cpu
+                or (selected_cpu.price or 0) > 210
                 or any(k in cpu_name_low for k in ["core i7", "core i9", "ultra 7", "ultra 9", "ryzen 7", "ryzen 9"])
             )
         )
@@ -292,25 +329,29 @@ class RecommendationEngine:
             if locked_ram and locked_ram.speed_type:
                 mobo_filters["ddr_type"] = locked_ram.speed_type
             elif (
-                purpose == "gaming"
-                and request.max_budget < 780.0
+                purpose in ("gaming", "editing")
+                and request.max_budget < 820.0
                 and selected_cpu
                 and (selected_cpu.socket or "").upper() == "LGA1700"
             ):
                 mobo_filters["ddr_type"] = "DDR4"
 
-            # Poin 21: Batasi harga Motherboard agar tidak melebihi harga CPU pada kelas entry-mid
-            # dengan ruang wajar untuk platform DDR5 (AM5 / LGA1851) dan Wi-Fi bawaan (+$18)
+            # Poin 21: Batasi harga Motherboard secara proporsional sesuai kelas CPU & soket
             wifi_allowance = 18.0 if request.needs_wifi else 0.0
-            if selected_cpu and selected_cpu.price and request.max_budget < 1200:
+            if selected_cpu and selected_cpu.price and (request.max_budget < 1200 or purpose == "office"):
                 cpu_sock_up = (selected_cpu.socket or "").upper()
-                if is_high_tier_cpu:
+                if purpose == "office":
+                    min_cap = (125.0 if cpu_sock_up in ("AM5", "LGA1851") else 95.0) + wifi_allowance
+                    mobo_filters["max_price_cap"] = max(min_cap, float(selected_cpu.price) * 0.72 + wifi_allowance)
+                elif is_high_tier_cpu:
                     min_cap = 160.0 + wifi_allowance
+                    mobo_filters["max_price_cap"] = max(min_cap, float(selected_cpu.price) * 0.95 + wifi_allowance)
                 elif cpu_sock_up in ("AM5", "LGA1851"):
                     min_cap = 145.0 + wifi_allowance
+                    mobo_filters["max_price_cap"] = max(min_cap, float(selected_cpu.price) * 0.95 + wifi_allowance)
                 else:
                     min_cap = 105.0 + wifi_allowance
-                mobo_filters["max_price_cap"] = max(min_cap, float(selected_cpu.price) * 0.95 + wifi_allowance)
+                    mobo_filters["max_price_cap"] = max(min_cap, float(selected_cpu.price) * 0.95 + wifi_allowance)
 
             mobo_budget = allocated_budgets.get("motherboard", 110.0) + wifi_allowance
             selected_mobo = BudgetOptimizer.find_best_in_budget(
@@ -320,7 +361,9 @@ class RecommendationEngine:
                 db,
                 purpose=purpose
             )
-            if not selected_mobo and not locked_ram and mobo_filters.get("ddr_type") == "DDR4":
+            if not selected_mobo and mobo_filters.get("ddr_type"):
+                # Jika RAM terkunci bertabrakan generasi dengan soket CPU terkunci (misal AM5 + DDR4),
+                # tetap pilihkan Motherboard sesuai soket CPU agar slot Motherboard tidak kosong (konflik dicatat di audit akhir)
                 mobo_filters.pop("ddr_type", None)
                 selected_mobo = BudgetOptimizer.find_best_in_budget(
                     "motherboard",
@@ -336,8 +379,12 @@ class RecommendationEngine:
                 if m.socket == selected_cpu.socket
                 and (not (locked_ram and locked_ram.speed_type) or m.ddr_type == locked_ram.speed_type)
                 and (not (locked_case and locked_case.type) or BudgetOptimizer.passes_case_compatible_mobo(m.form_factor, locked_case.type))
-                and (not (purpose == "office" or not is_enthusiast_cpu) or BudgetOptimizer.passes_non_enthusiast_mobo(m.name))
             ]
+            if not fb_mobos:
+                fb_mobos = [
+                    m for m in snap.real_by_cat.get("motherboard", ())
+                    if m.socket == selected_cpu.socket
+                ]
             fb_mobos.sort(key=lambda m: m.price or 0.0)
             if is_high_tier_cpu:
                 fb_mid = [m for m in fb_mobos if BudgetOptimizer.passes_mid_tier_mobo(m.name)]
@@ -447,7 +494,8 @@ class RecommendationEngine:
                 max_g_tdp = max(75, max_allowed_gpu_tdp)
                 fb_gpus = [
                     g for g in snap.real_by_cat.get("video_card", ())
-                    if (g.tdp or 0) <= max_g_tdp
+                    if PowerManager.get_effective_gpu_tdp(g) <= max_g_tdp
+                    and (g.memory or 0) >= 2
                     and (not is_legacy_or_dual_core_cpu or ("arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()))
                     and (not locked_case_safe_gpu_len or (g.length or 0.0) <= locked_case_safe_gpu_len)
                 ]
@@ -457,20 +505,7 @@ class RecommendationEngine:
             # Rumah 450VA menggunakan APU/iGPU demi keamanan lonjakan arus listrik
             selected_gpu = None
         elif purpose == "office" and has_igpu:
-            if allocated_budgets.get("gpu", 0) >= 120 and max_allowed_gpu_tdp >= 75:
-                gpu_filters = {
-                    "max_tdp": min(100, max_allowed_gpu_tdp),
-                    "disallow_intel_arc": is_legacy_or_dual_core_cpu
-                }
-                if locked_case_safe_gpu_len:
-                    gpu_filters["max_length"] = locked_case_safe_gpu_len
-                selected_gpu = BudgetOptimizer.find_best_in_budget(
-                    "gpu",
-                    allocated_budgets.get("gpu", 100.0),
-                    gpu_filters,
-                    db,
-                    purpose=purpose
-                )
+            selected_gpu = None
         else:
             gpu_filters = {}
             gpu_brand = getattr(request, "preferred_gpu_brand", None)
@@ -508,7 +543,7 @@ class RecommendationEngine:
             and selected_cpu
             and selected_gpu
             and (selected_cpu.core_count or 4) < 6
-            and ((selected_gpu.price or 0) > 380 or (selected_gpu.tdp or 0) >= 200)
+            and ((selected_gpu.price or 0) > 380 or PowerManager.get_effective_gpu_tdp(selected_gpu) >= 200)
         ):
             max_up_price = max((selected_cpu.price or 100) + 85.0, request.max_budget * 0.28)
             pref_b = (request.preferred_brand or "").lower()
@@ -517,6 +552,7 @@ class RecommendationEngine:
                 if c.socket == selected_cpu.socket
                 and (c.core_count or 0) >= 6
                 and (c.price or 0.0) <= max_up_price
+                and not re.search(r"\b\d{4}g(?:e|t)?\b", (c.name or "").lower())
                 and (pref_b != "amd" or "ryzen" in (c.name or "").lower())
                 and (pref_b != "intel" or "core" in (c.name or "").lower())
             ]
@@ -531,7 +567,7 @@ class RecommendationEngine:
         # ---------------------------------------------------------------------
         # Langkah 6: Hitung Total TDP Sistem & Penyesuaian Daya Rumah
         # ---------------------------------------------------------------------
-        gpu_tdp = selected_gpu.tdp if selected_gpu and selected_gpu.tdp else 0
+        gpu_tdp = PowerManager.get_effective_gpu_tdp(selected_gpu) if selected_gpu else 0
         total_system_tdp = cpu_tdp + gpu_tdp + base_system_tdp
         estimated_peak_load = int(round(total_system_tdp * 1.25))
 
@@ -548,7 +584,7 @@ class RecommendationEngine:
                 alt_gpus = [
                     g for g in snap.real_by_cat.get("video_card", ())
                     if (g.price or 0.0) <= cur_g_price
-                    and (g.tdp or 0) <= safer_gpu_tdp
+                    and PowerManager.get_effective_gpu_tdp(g) <= safer_gpu_tdp
                     and BudgetOptimizer.passes_modern_gpu(g, purpose, selected_gpu.price or 200.0)
                     and (not is_legacy_or_dual_core_cpu or ("arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()))
                     and (not locked_case_safe_gpu_len or (g.length or 0.0) <= locked_case_safe_gpu_len)
@@ -558,20 +594,20 @@ class RecommendationEngine:
                 if alt_gpus:
                     alt_gpus.sort(key=BudgetOptimizer.get_gpu_tier_bonus, reverse=True)
                     selected_gpu = alt_gpus[0]
-                    gpu_tdp = selected_gpu.tdp or 0
+                    gpu_tdp = PowerManager.get_effective_gpu_tdp(selected_gpu)
                     total_system_tdp = cpu_tdp + gpu_tdp + base_system_tdp
 
         min_psu_watt = PowerManager.calculate_minimum_psu_wattage(total_system_tdp)
         recommended_psu_tier = PowerManager.get_recommended_psu_tier(total_system_tdp)
 
         # Pilih PSU (Poin 4: Wajib bersertifikasi 80+ Bronze/Gold/Platinum/Titanium;
-        # pada listrik 450VA kunci maksimal 550W untuk menekan lonjakan inrush current MCB 2A)
+        # pada listrik 450VA kunci maksimal 550W kecuali bila pengguna memaksa mengunci GPU berdaya tinggi)
         if locked_psu:
             selected_psu = locked_psu
         else:
-            if request.home_power_watt <= 450:
+            if request.home_power_watt <= 450 and min_psu_watt <= 550:
                 psu_filters = {
-                    "min_wattage": 450,
+                    "min_wattage": max(450, min_psu_watt),
                     "max_wattage": 550
                 }
             else:
@@ -590,7 +626,7 @@ class RecommendationEngine:
             fb_psus = [
                 p for p in snap.real_by_cat.get("power_supply", ())
                 if (p.wattage or 0) >= min_psu_watt
-                and (request.home_power_watt > 450 or (p.wattage or 0) <= 550)
+                and ((request.home_power_watt > 450 or min_psu_watt > 550) or (p.wattage or 0) <= 550)
                 and BudgetOptimizer.passes_certified_psu(p)
                 and BudgetOptimizer.passes_atx_psu(p, allow_sfx=False)
             ]
@@ -864,6 +900,10 @@ class RecommendationEngine:
                         elif rad_req >= 280 and any(bad in ct for bad in ("mini itx", "mini-itx", "htpc")):
                             continue
                         case_cands.append(c)
+                    if total_system_tdp >= 175:
+                        airflow_cases = [c for c in case_cands if not BudgetOptimizer.is_solid_front_oven_case(c.name)]
+                        if airflow_cases:
+                            case_cands = airflow_cases
                     cheaper_case = None
                     if case_cands:
                         case_cands.sort(key=lambda c: c.price or 0.0, reverse=(excess <= 35.0))
@@ -889,7 +929,14 @@ class RecommendationEngine:
                     ]
                     cheaper_ram = None
                     if ram_cands:
-                        ram_cands.sort(key=lambda r: r.price or 0.0, reverse=(excess <= 35.0))
+                        ram_cands.sort(
+                            key=lambda r: (
+                                1 if (r.modules_count or 1) == 2 else 0,
+                                1 if ((target_ddr == "DDR4" and (r.speed_mhz or 0) >= 3200) or (target_ddr == "DDR5" and (r.speed_mhz or 0) >= 5600)) else 0,
+                                (r.price or 0.0) if excess <= 35.0 else -(r.price or 0.0),
+                            ),
+                            reverse=True
+                        )
                         cheaper_ram = ram_cands[0]
                     if cheaper_ram:
                         selected_ram = cheaper_ram
@@ -904,7 +951,9 @@ class RecommendationEngine:
                     case_ct = (locked_case or selected_case).type if (locked_case or selected_case) else None
                     need_mid = bool(
                         selected_cpu and (
-                            (selected_cpu.price or 0) > 250
+                            PowerManager.get_effective_cpu_tdp(selected_cpu) >= 95
+                            or _is_high_heat_no_box_cpu(selected_cpu)
+                            or (selected_cpu.price or 0) > 210
                             or any(k in (selected_cpu.name or "").lower() for k in ["core i7", "core i9", "ultra 7", "ultra 9", "ryzen 7", "ryzen 9"])
                         )
                     )
@@ -954,9 +1003,9 @@ class RecommendationEngine:
                         trimmed_non_core = True
 
                 if current_total > request.max_budget and not locked_psu and selected_psu and (selected_psu.price or 0) > 40.0:
-                    cur_req_tdp = (PowerManager.get_effective_cpu_tdp(selected_cpu) if selected_cpu else 65) + ((selected_gpu.tdp or 0) if selected_gpu else 0) + base_system_tdp
+                    cur_req_tdp = (PowerManager.get_effective_cpu_tdp(selected_cpu) if selected_cpu else 65) + (PowerManager.get_effective_gpu_tdp(selected_gpu) if selected_gpu else 0) + base_system_tdp
                     min_req_psu_w = max(450, PowerManager.calculate_minimum_psu_wattage(cur_req_tdp))
-                    max_psu_w = 550 if request.home_power_watt <= 900 else 1000
+                    max_psu_w = 550 if (request.home_power_watt <= 900 and min_req_psu_w <= 550) else 1000
                     max_p_price = (selected_psu.price or 65.0) - 2.0
                     psu_cands = [
                         p for p in snap.real_by_cat.get("power_supply", ())
@@ -988,7 +1037,6 @@ class RecommendationEngine:
                     break
 
             # Langkah 4 Smart Downgrade: Turunkan GPU (Prioritas 1) atau CPU (Prioritas 2)
-            # Prioritas 1: Turunkan GPU ke varian yang sesuai sisa budget, muat di casing, dan aman TDP
             min_gpu_floor = 45.0 if purpose == "office" else (62.0 if is_legacy_or_dual_core_cpu else 85.0)
             if not locked_gpu and selected_gpu and (selected_gpu.price or 0) > min_gpu_floor:
                 target_gpu_price = max(min_gpu_floor - 5.0, (selected_gpu.price or 250.0) - max(excess, (selected_gpu.price or 250.0) * 0.15))
@@ -1000,7 +1048,7 @@ class RecommendationEngine:
                     g for g in snap.real_by_cat.get("video_card", ())
                     if (g.price or 0.0) <= target_gpu_price
                     and (g.length or 0.0) <= case_max_gpu_len
-                    and (g.tdp or 0) <= allowed_tdp
+                    and PowerManager.get_effective_gpu_tdp(g) <= allowed_tdp
                     and BudgetOptimizer.passes_modern_gpu(g, purpose, target_gpu_price)
                     and (not is_legacy_or_dual_core_cpu or ("arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()))
                     and (gpu_brand != "nvidia" or "geforce" in (g.chipset or "").lower())
@@ -1012,7 +1060,7 @@ class RecommendationEngine:
                         g for g in snap.real_by_cat.get("video_card", ())
                         if (g.price or 0.0) < cur_g_price_lim
                         and (g.length or 0.0) <= case_max_gpu_len
-                        and (g.tdp or 0) <= allowed_tdp
+                        and PowerManager.get_effective_gpu_tdp(g) <= allowed_tdp
                         and BudgetOptimizer.passes_modern_gpu(g, purpose, target_gpu_price)
                         and (not is_legacy_or_dual_core_cpu or ("arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()))
                         and (gpu_brand != "nvidia" or "geforce" in (g.chipset or "").lower())
@@ -1022,21 +1070,29 @@ class RecommendationEngine:
                     candidates_gpu = step_gpus[:5]
 
                 if candidates_gpu:
-                    candidates_gpu.sort(key=BudgetOptimizer.get_gpu_tier_bonus, reverse=True)
+                    def _gpu_down_score(g: VideoCard) -> float:
+                        g_txt = f"{g.chipset or ''} {g.name or ''}".lower()
+                        c_bon = 20.0 if (purpose == "editing" and not gpu_brand and "rtx" in g_txt) else 0.0
+                        arc_pen = -20.0 if re.search(r"\barc\s+a\d{3}", g_txt) else 0.0
+                        return BudgetOptimizer.get_gpu_tier_bonus(g) + c_bon + arc_pen + ((g.memory or 4) * 1.5)
+                    candidates_gpu.sort(key=_gpu_down_score, reverse=True)
                     selected_gpu = candidates_gpu[0]
                     current_total = calculate_current_total()
                     continue
 
-            # Prioritas 2: Turunkan CPU ke varian lebih terjangkau dengan socket sama
+            # Prioritas 2: Turunkan CPU ke varian lebih terjangkau dengan socket sama (utamakan seri -F / non-G bila ada VGA)
             if not locked_cpu and selected_cpu and (selected_cpu.price or 0) > 68:
                 target_cpu_price = max(55.0, (selected_cpu.price or 150.0) - max(excess, (selected_cpu.price or 150.0) * 0.15))
-                min_req_cores = 6 if (selected_gpu and ((selected_gpu.price or 0) > 380 or (selected_gpu.tdp or 0) >= 200)) else 4
+                min_req_cores = 6 if (selected_gpu and ((selected_gpu.price or 0) > 380 or PowerManager.get_effective_gpu_tdp(selected_gpu) >= 200)) else 4
+                mobo_is_entry = _is_entry_level_vrm_mobo(selected_mobo)
                 candidates_cpu = [
                     c for c in snap.real_by_cat.get("cpu", ())
                     if c.socket == selected_cpu.socket
                     and (c.core_count or 0) >= min_req_cores
                     and (c.price or 0.0) <= target_cpu_price
                     and (selected_gpu is not None or cpu_has_igpu(c))
+                    and not any(bad in (c.name or "").lower() for bad in ["celeron", "pentium", "a10-", "a8-", "a6-", "athlon x4"])
+                    and (not mobo_is_entry or (PowerManager.get_effective_cpu_tdp(c) <= 65 and not _is_disallowed_high_power_or_k_cpu(c)))
                     and (
                         request.home_power_watt > 450
                         or (
@@ -1048,17 +1104,11 @@ class RecommendationEngine:
                 ]
                 if candidates_cpu:
                     def _cpu_down_key(c: CPU):
-                        qs_bonus = (
-                            12.0
-                            if (
-                                purpose == "editing"
-                                and ("intel" in (c.name or "").lower() or "lga" in (c.socket or "").lower())
-                                and cpu_has_igpu(c)
-                            )
-                            else 0.0
-                        )
+                        cn = (c.name or "").lower()
+                        is_g = "ryzen" in cn and bool(re.search(r"\b\d{4}g(?:e|t)?\b", cn))
+                        non_igpu_val = 12.0 if (selected_gpu is not None and not is_g and not cpu_has_igpu(c)) else (-18.0 if (selected_gpu is not None and is_g) else 0.0)
                         return (
-                            BudgetOptimizer.get_cpu_arch_bonus(c) + qs_bonus,
+                            BudgetOptimizer.get_cpu_arch_bonus(c) + non_igpu_val,
                             c.core_count or 4,
                             c.boost_clock or 3.5,
                         )
@@ -1071,8 +1121,6 @@ class RecommendationEngine:
 
         # ---------------------------------------------------------------------
         # Langkah 9B: Budget Upgrade Loop jika Sisa Anggaran > $35 (Poin 21, 4, 5 Revisi 8)
-        # Gunakan sisa anggaran untuk meng-upgrade GPU, CPU, maupun RAM secara aman
-        # terhadap VRM motherboard entry-level, cadangan biaya cooler ($38), dan daya rumah.
         # ---------------------------------------------------------------------
         upgrade_attempts = 0
         psu_max_watt = (selected_psu.wattage or 550) if selected_psu else 550
@@ -1087,7 +1135,15 @@ class RecommendationEngine:
 
             # Coba upgrade GPU terlebih dahulu (untuk Gaming / Editing pada listrik > 450VA)
             if not locked_gpu and selected_gpu and purpose in ["gaming", "editing"] and request.home_power_watt > 450:
-                cur_tier = BudgetOptimizer.get_gpu_tier_bonus(selected_gpu)
+                def _eff_gpu_rank(g_obj: VideoCard) -> float:
+                    gt = f"{g_obj.chipset or ''} {g_obj.name or ''}".lower()
+                    gp_brand = (getattr(request, "preferred_gpu_brand", None) or "").lower()
+                    c_bon = 22.0 if (purpose == "editing" and not gp_brand and "rtx" in gt) else 0.0
+                    arc_pen = -22.0 if re.search(r"\barc\s+a\d{3}", gt) else 0.0
+                    vw = 1.6 if purpose == "editing" else 0.5
+                    return BudgetOptimizer.get_gpu_tier_bonus(g_obj) + c_bon + arc_pen + ((g_obj.memory or 8) * vw)
+
+                cur_rank = _eff_gpu_rank(selected_gpu)
                 cur_cpu_tdp = PowerManager.get_effective_cpu_tdp(selected_cpu) if selected_cpu else 65
                 allowed_gpu_tdp = max(75, effective_max_system_tdp - cur_cpu_tdp - base_system_tdp)
                 max_new_gpu_price = (selected_gpu.price or 0.0) + remaining_slack
@@ -1100,32 +1156,32 @@ class RecommendationEngine:
                     g for g in snap.real_by_cat.get("video_card", ())
                     if cur_g_price < (g.price or 0.0) <= max_new_gpu_price
                     and (g.length or 0.0) <= case_max_gpu_len
-                    and (g.tdp or 0) <= allowed_gpu_tdp
+                    and PowerManager.get_effective_gpu_tdp(g) <= allowed_gpu_tdp
                     and BudgetOptimizer.passes_modern_gpu(g, purpose, max_new_gpu_price)
                     and (not is_legacy_or_dual_core_cpu or ("arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()))
                     and (gpu_brand != "nvidia" or "geforce" in (g.chipset or "").lower())
                     and (gpu_brand != "amd" or "radeon" in (g.chipset or "").lower())
-                    and BudgetOptimizer.get_gpu_tier_bonus(g) > cur_tier
+                    and _eff_gpu_rank(g) > cur_rank + 2.0
                 ]
                 if better_gpus:
                     better_gpus.sort(
-                        key=lambda g: (BudgetOptimizer.get_gpu_tier_bonus(g), g.memory or 8, -(g.price or 0)),
+                        key=lambda g: (_eff_gpu_rank(g), -(g.price or 0)),
                         reverse=True
                     )
                     candidate_gpu = better_gpus[0]
-                    # Pastikan tidak menyebabkan bottleneck jika CPU masih 4-core
-                    if (selected_cpu.core_count or 4) >= 6 or ((candidate_gpu.price or 0) <= 380 and (candidate_gpu.tdp or 0) < 200):
+                    if (selected_cpu.core_count or 4) >= 6 or ((candidate_gpu.price or 0) <= 380 and PowerManager.get_effective_gpu_tdp(candidate_gpu) < 200):
                         selected_gpu = candidate_gpu
                         current_total = calculate_current_total()
                         upgraded = True
 
-            # Coba upgrade CPU jika masih ada sisa anggaran > $35
+            # Coba upgrade CPU jika masih ada sisa anggaran > $35 (kecuali Office APU yang sudah modern >= 6-core agar tidak mubazir)
             remaining_slack = request.max_budget - current_total
-            if not locked_cpu and selected_cpu and remaining_slack > 35.0:
+            office_already_optimal = bool(purpose == "office" and selected_cpu and (selected_cpu.core_count or 4) >= 6 and BudgetOptimizer.get_cpu_arch_bonus(selected_cpu) >= 28.0)
+            if not locked_cpu and selected_cpu and remaining_slack > 35.0 and not office_already_optimal:
                 cur_arch = BudgetOptimizer.get_cpu_arch_bonus(selected_cpu)
                 cur_cores = selected_cpu.core_count or 4
                 cur_clock = selected_cpu.boost_clock or selected_cpu.core_clock or 3.5
-                cur_gpu_tdp = (selected_gpu.tdp or 0) if selected_gpu else 0
+                cur_gpu_tdp = PowerManager.get_effective_gpu_tdp(selected_gpu) if selected_gpu else 0
                 allowed_cpu_tdp = min(
                     (selected_cooler.tdp_rating or 150) if selected_cooler else 150,
                     max(65, effective_max_system_tdp - cur_gpu_tdp - base_system_tdp)
@@ -1149,11 +1205,14 @@ class RecommendationEngine:
                     c_eff_tdp = PowerManager.get_effective_cpu_tdp(c)
                     if c_eff_tdp > allowed_cpu_tdp:
                         continue
-                    if (request.home_power_watt <= 450 or is_entry_vrm_mobo) and _is_disallowed_high_power_or_k_cpu(c):
+                    if (request.home_power_watt <= 450 or is_entry_vrm_mobo) and (_is_disallowed_high_power_or_k_cpu(c) or c_eff_tdp >= 95):
                         continue
                     if request.home_power_watt <= 450 and (c.core_count or 4) > 8:
                         continue
-                    # Proteksi overshoot biaya cooler ($38 cadangan jika butuh aftermarket cooler & belum ada cooler)
+                    c_low = (c.name or "").lower()
+                    # Jangan pernah meng-upgrade ke APU Ryzen seri G apabila sudah ada VGA diskrit!
+                    if selected_gpu is not None and "ryzen" in c_low and re.search(r"\b\d{4}g(?:e|t)?\b", c_low):
+                        continue
                     cand_needs_cooler = _is_high_heat_no_box_cpu(c) or c_eff_tdp >= 105
                     if cand_needs_cooler and selected_cooler is None and not locked_cooler:
                         if ((c.price or 0.0) - cur_c_price) > (remaining_slack - 38.0):
@@ -1161,10 +1220,22 @@ class RecommendationEngine:
                     if not (selected_gpu is not None or cpu_has_igpu(c)):
                         continue
                     if (selected_gpu is None and cur_is_ryzen_g) and not any(
-                        gt in (c.name or "").lower() for gt in ["8700g", "8600g", "8500g", "5700g", "5600g", "5600gt"]
+                        gt in c_low for gt in ["8700g", "8600g", "8500g", "5700g", "5600g", "5600gt"]
                     ):
                         continue
                     if purpose == "gaming" and BudgetOptimizer.get_cpu_arch_bonus(c) < cur_arch:
+                        continue
+                    # Untuk Gaming, jangan mengganti 8-core X3D single-CCD (7800X3D / 9800X3D) ke 12/16-core dual-CCD yang lebih mahal
+                    if purpose == "gaming" and any(x in (selected_cpu.name or "").lower() for x in ["9800x3d", "7800x3d"]) and "9800x3d" not in c_low:
+                        continue
+                    # Pada anggaran < $1150, hindari mengganti CPU seri -F ke varian non-F kembarnya yang cuma menambah iGPU
+                    if (
+                        selected_gpu is not None
+                        and request.max_budget < 1150.0
+                        and (c.core_count or 4) == cur_cores
+                        and BudgetOptimizer.get_cpu_arch_bonus(c) == cur_arch
+                        and abs((c.boost_clock or 0) - cur_clock) <= 0.15
+                    ):
                         continue
                     if (
                         BudgetOptimizer.get_cpu_arch_bonus(c) > cur_arch
@@ -1175,17 +1246,20 @@ class RecommendationEngine:
 
                 if better_cpus:
                     def _cpu_up_key(c: CPU):
+                        cn = (c.name or "").lower()
                         qs_bonus = (
-                            12.0
+                            6.0
                             if (
                                 purpose == "editing"
-                                and ("intel" in (c.name or "").lower() or "lga" in (c.socket or "").lower())
+                                and request.max_budget >= 1200.0
+                                and ("intel" in cn or "lga" in (c.socket or "").lower())
                                 and cpu_has_igpu(c)
                             )
                             else 0.0
                         )
+                        val_f_bonus = 8.0 if (selected_gpu is not None and not cpu_has_igpu(c)) else 0.0
                         return (
-                            BudgetOptimizer.get_cpu_arch_bonus(c) + qs_bonus,
+                            BudgetOptimizer.get_cpu_arch_bonus(c) + qs_bonus + val_f_bonus,
                             c.core_count or 6,
                             c.boost_clock or 4.0,
                             -(c.price or 0),
@@ -1327,18 +1401,18 @@ class RecommendationEngine:
         # ---------------------------------------------------------------------
         final_total_price = round(calculate_current_total(), 2)
         final_cpu_tdp = PowerManager.get_effective_cpu_tdp(selected_cpu) if selected_cpu else 65
-        final_gpu_tdp = (selected_gpu.tdp or 0) if selected_gpu and selected_gpu.tdp else 0
+        final_gpu_tdp = PowerManager.get_effective_gpu_tdp(selected_gpu) if selected_gpu else 0
         final_total_tdp = final_cpu_tdp + final_gpu_tdp + base_system_tdp
 
         min_psu_watt = PowerManager.calculate_minimum_psu_wattage(final_total_tdp)
         recommended_psu_tier = PowerManager.get_recommended_psu_tier(final_total_tdp)
 
-        # Jika setelah perubahan komponen kapasitas PSU kurang dari min_psu_watt, sesuaikan PSU (tetap wajib 80+ ATX & <= 550W di 450VA)
+        # Jika setelah perubahan komponen kapasitas PSU kurang dari min_psu_watt, sesuaikan PSU
         if not locked_psu and selected_psu and (selected_psu.wattage or 0) < min_psu_watt:
             up_psus = [
                 p for p in snap.real_by_cat.get("power_supply", ())
                 if (p.wattage or 0) >= min_psu_watt
-                and (request.home_power_watt > 450 or (p.wattage or 0) <= 550)
+                and ((request.home_power_watt > 450 or min_psu_watt > 550) or (p.wattage or 0) <= 550)
                 and BudgetOptimizer.passes_certified_psu(p)
                 and BudgetOptimizer.passes_atx_psu(p, allow_sfx=False)
             ]
@@ -1390,18 +1464,24 @@ class RecommendationEngine:
                 if selected_cpu.boost_clock
                 else f"kecepatan dasar {selected_cpu.core_clock or 3.5} GHz"
             )
+            cpu_has_igpu_final = cpu_has_igpu(selected_cpu)
+            non_igpu_consultant_note = (
+                " Varian prosesor tanpa grafis terintegrasi ini dipilih agar anggaran lebih efisien untuk kekuatan inti dan kartu grafis diskrit."
+                if (selected_gpu is not None and not cpu_has_igpu_final and "cpu" not in owned_keys and not locked_cpu)
+                else ""
+            )
             if is_legacy_or_entry_cpu:
                 cpu_explanation_body = (
-                    f"{selected_cpu.name} memiliki {cpu_cores_val} core, {clock_display_str}, dan TDP efektif {final_cpu_tdp}W. "
+                    f"{selected_cpu.name} memiliki {cpu_cores_val} core, {clock_display_str}, dan TDP efektif {final_cpu_tdp}W.{non_igpu_consultant_note} "
                     f"Dipilih untuk menjaga efisiensi anggaran pada pekerjaan harian serta game ringan, dan sebaiknya dipasangkan dengan kartu grafis kelas dasar hingga menengah bawah."
                 )
             else:
                 cpu_explanation_body = (
-                    f"{selected_cpu.name} hadir dengan {cpu_cores_val} core, {clock_display_str}, soket {selected_cpu.socket}, serta TDP efektif {final_cpu_tdp}W. "
+                    f"{selected_cpu.name} hadir dengan {cpu_cores_val} core, {clock_display_str}, soket {selected_cpu.socket}, serta TDP efektif {final_cpu_tdp}W.{non_igpu_consultant_note} "
                     + (
                         "Spesifikasi ini sesuai untuk beban game modern dan dipadukan secara proporsional dengan kartu grafis pada kelas anggaran Anda."
                         if purpose == "gaming" else
-                        "Jumlah core tersebut mendukung pemrosesan paralel untuk penyuntingan video, pengolahan desain, dan multitasking."
+                        "Jumlah core tersebut mendukung pemrosesan paralel untuk penyuntingan video, pengolahan desain grafis, dan render 3D."
                         if purpose == "editing" else
                         "Konsumsi dayanya terukur untuk mendukung aplikasi perkantoran, peramban multi-tab, dan pemakaian harian."
                     )
@@ -1484,11 +1564,14 @@ class RecommendationEngine:
                 else gpu_raw_name
             )
             gpu_len_info = f", panjang fisik {selected_gpu.length} mm," if selected_gpu.length else ""
+            is_rtx_card = "rtx" in gpu_full_name.lower()
             gpu_desc = (
-                f"{gpu_full_name} memiliki memori {selected_gpu.memory} GB VRAM{gpu_len_info} dan TDP {selected_gpu.tdp}W. "
+                f"{gpu_full_name} memiliki memori {selected_gpu.memory} GB VRAM{gpu_len_info} dan TDP efektif {final_gpu_tdp}W. "
                 + (
                     f"Kartu grafis ini disertakan karena prosesor {selected_cpu.name} tidak memiliki grafis terintegrasi untuk menampilkan output ke monitor."
-                    if not has_igpu and purpose == "office" else
+                    if not cpu_has_igpu(selected_cpu) and purpose == "office" else
+                    f"Mendukung akselerasi perangkat keras untuk aplikasi desain, penyuntingan video, dan olah 3D dalam batas daya rumah {power_ceiling}W."
+                    if purpose == "editing" and is_rtx_card else
                     f"Dipilih sesuai alokasi anggaran grafis serta batas ruang casing dan daya rumah {power_ceiling}W."
                 )
             )
@@ -1501,7 +1584,7 @@ class RecommendationEngine:
                     "chipset": selected_gpu.chipset,
                     "memory": f"{selected_gpu.memory} GB VRAM",
                     "length": f"{selected_gpu.length} mm",
-                    "tdp": f"{selected_gpu.tdp}W",
+                    "tdp": f"{final_gpu_tdp}W",
                     "is_owned": "gpu" in owned_keys
                 },
                 explanation=build_component_explanation("gpu", gpu_full_name, gpu_desc)
@@ -1671,11 +1754,71 @@ class RecommendationEngine:
             f"Power supply berkapasitas {selected_psu_watt}W " + (
                 "memenuhi kebutuhan beban puncak sistem dan berada dalam batas daya rumah."
                 if psu_validation["is_safe"] else
-                "memerlukan penyesuaian terhadap kapasitas daya rumah."
+                "memerlukan penyesuaian terhadap kebutuhan daya sistem atau kapasitas daya rumah."
             )
         ]
 
-        if request.home_power_watt <= 450 and request.max_budget > 700:
+        if unresolved_lock_labels:
+            diagnosis_messages.append(
+                f"Catatan Input: Komponen terkunci pada kategori {', '.join(unresolved_lock_labels)} tidak ditemukan di katalog sehingga dipilihkan secara otomatis."
+            )
+
+        # Audit Akhir 8-Titik Kompatibilitas Fisik, Termal, VRM, dan Kelayakan Anggaran
+        hard_compat_errors: List[str] = []
+        consultant_warnings: List[str] = []
+
+        if selected_cpu:
+            ok_igpu, msg_igpu = CompatibilityEngine.check_cpu_igpu_gpu(selected_cpu, selected_gpu)
+            if not ok_igpu:
+                hard_compat_errors.append(msg_igpu)
+        if selected_cpu and selected_mobo:
+            ok_sock, msg_sock = CompatibilityEngine.check_cpu_motherboard(selected_cpu, selected_mobo)
+            if not ok_sock:
+                hard_compat_errors.append(msg_sock)
+            ok_vrm, msg_vrm = CompatibilityEngine.check_vrm_cpu_motherboard(selected_cpu, selected_mobo)
+            if not ok_vrm:
+                consultant_warnings.append(msg_vrm)
+        if selected_ram and selected_mobo:
+            ok_ram, msg_ram = CompatibilityEngine.check_ram_motherboard(selected_ram, selected_mobo)
+            if not ok_ram:
+                hard_compat_errors.append(msg_ram)
+        if selected_mobo and selected_case:
+            ok_mc, msg_mc = CompatibilityEngine.check_motherboard_case(selected_mobo, selected_case)
+            if not ok_mc:
+                hard_compat_errors.append(msg_mc)
+        if selected_gpu and selected_case:
+            ok_gc, msg_gc = CompatibilityEngine.check_gpu_case(selected_gpu, selected_case)
+            if not ok_gc:
+                hard_compat_errors.append(msg_gc)
+        if selected_cooler and selected_case:
+            ok_cc, msg_cc = CompatibilityEngine.check_cooler_case(selected_cooler, selected_case)
+            if not ok_cc:
+                consultant_warnings.append(msg_cc)
+        if selected_cooler and selected_cpu:
+            ok_ct, msg_ct = CompatibilityEngine.check_cooler_cpu(selected_cooler, selected_cpu)
+            if not ok_ct:
+                consultant_warnings.append(msg_ct)
+
+        idr_rate = float(snap.settings.get("usd_to_idr", 18000.0) or 18000.0)
+        if final_total_price > request.max_budget * 1.05:
+            min_idr_est = int(round(final_total_price * idr_rate / 100000.0)) * 100000
+            budget_idr_est = int(round(request.max_budget * idr_rate / 100000.0)) * 100000
+            consultant_warnings.append(
+                f"Anggaran yang dimasukkan sekitar Rp {budget_idr_est:,} berada di bawah batas biaya realistis komponen modern yang kompatibel. "
+                f"Dibutuhkan anggaran sekitar Rp {min_idr_est:,} untuk menebus konfigurasi layak pakai ini tanpa mengorbankan keamanan daya.".replace(",", ".")
+            )
+        elif purpose == "office" and final_total_price < request.max_budget * 0.72 and not locked_gpu:
+            saved_idr = int(round((request.max_budget - final_total_price) * idr_rate / 100000.0)) * 100000
+            diagnosis_messages.append(
+                f"Efisiensi Konsultan: Untuk beban kerja Office harian, spesifikasi ini sudah sangat memadai tanpa pemborosan komponen berlebih, sehingga menghemat anggaran sekitar Rp {saved_idr:,}.".replace(",", ".")
+            )
+
+        if locked_psu and (locked_psu.wattage or 0) <= 500 and request.max_budget >= 900:
+            diagnosis_messages.append(
+                f"Catatan Konsultan: Kapasitas PSU terkunci sebesar {locked_psu.wattage}W membatasi pemilihan prosesor dan kartu grafis ke kelas hemat daya agar sistem tidak mati mendadak."
+            )
+
+        if request.home_power_watt <= 450 and (request.max_budget > 700 or locked_gpu is not None):
             diagnosis_messages.append(
                 "Catatan Kelistrikan: Kapasitas listrik 450 VA membatasi pilihan pada komponen hemat daya tanpa kartu grafis diskrit berdaya tinggi. Pertimbangkan peningkatan daya listrik ke 900 VA atau 1300 VA jika membutuhkan komponen kelas menengah ke atas."
             )
@@ -1683,7 +1826,17 @@ class RecommendationEngine:
         if power_warning:
             diagnosis_messages.append(f"Catatan Daya: {power_warning}")
 
-        compatibility_status = "Optimal" if psu_validation["is_safe"] else "Peringatan"
+        for err_msg in hard_compat_errors:
+            diagnosis_messages.append(f"Konflik Komponen Terkunci: {err_msg}")
+        for warn_msg in consultant_warnings:
+            diagnosis_messages.append(f"Catatan Konsultan: {warn_msg}")
+
+        if hard_compat_errors:
+            compatibility_status = "Tidak Kompatibel"
+        elif not psu_validation["is_safe"] or consultant_warnings:
+            compatibility_status = "Peringatan"
+        else:
+            compatibility_status = "Optimal"
 
         summary = (
             f"Rakitan PC untuk kebutuhan {purpose} dengan estimasi harga dasar ${final_total_price}, "
@@ -1748,6 +1901,10 @@ class RecommendationEngine:
             ok, msg = CompatibilityEngine.check_cpu_motherboard(cpu, mobo)
             if not ok:
                 issues.append(DiagnosisIssue(type="error", component_a="CPU", component_b="Motherboard", message=msg))
+            else:
+                ok_vrm, msg_vrm = CompatibilityEngine.check_vrm_cpu_motherboard(cpu, mobo)
+                if not ok_vrm:
+                    issues.append(DiagnosisIssue(type="warning", component_a="CPU", component_b="Motherboard", message=msg_vrm))
 
         if mobo and ram:
             ok, msg = CompatibilityEngine.check_ram_motherboard(ram, mobo)
@@ -1777,7 +1934,7 @@ class RecommendationEngine:
         all_comps = [cpu, mobo, ram, gpu, psu, case, cooler, storage]
         total_price = sum((c.price or 0.0) for c in all_comps if c)
         cpu_tdp = PowerManager.get_effective_cpu_tdp(cpu) if cpu else 0
-        gpu_tdp = (gpu.tdp or 0) if gpu else 0
+        gpu_tdp = PowerManager.get_effective_gpu_tdp(gpu) if gpu else 0
         total_tdp = cpu_tdp + gpu_tdp + (50 if any(all_comps) else 0)
 
         power_analysis = None

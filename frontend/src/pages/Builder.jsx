@@ -149,9 +149,9 @@ const getCpuBrandEduInfo = (brand, purpose) => {
         'Menawarkan konsumsi daya terukur dengan opsi arsitektur 3D V-Cache pada kelas atas serta kesinambungan soket AM5 untuk pembaruan ke depan.',
       purposeDesc:
         purpose === 'Gaming'
-          ? 'Mendukung beban game modern pada resolusi 1080p maupun 1440p dengan konsumsi daya yang efisien.'
+          ? 'Mendukung beban game modern melalui seri Ryzen non-G ber-cache penuh maupun seri X3D dengan konsumsi daya efisien.'
           : purpose === 'Editing'
-            ? 'Mendukung penyuntingan video dan olah 3D melalui jumlah core murni yang seimbang dengan suhu kerja stabil.'
+            ? 'Pada rakitan ber-VGA diskrit, sistem mengutamakan seri Ryzen non-G ber-cache penuh agar porsi anggaran lebih optimal untuk kartu grafis dan RAM.'
             : 'Seri Ryzen G menyediakan grafis terintegrasi Radeon sehingga pekerjaan kantor dapat berjalan tanpa kartu grafis terpisah.'
     };
   }
@@ -160,18 +160,18 @@ const getCpuBrandEduInfo = (brand, purpose) => {
     return {
       title: 'Intel Core — Arsitektur Hybrid',
       badge: purpose === 'Editing'
-        ? 'Dukungan QuickSync'
+        ? 'Efisiensi Seri F & QuickSync'
         : purpose === 'Gaming'
           ? 'Frekuensi Boost Tinggi'
           : 'Komputasi Harian',
       badgeClass: 'badge-match-high',
       archDesc:
-        'Memadukan Performance Cores dan Efficiency Cores untuk multitasking serta menyediakan akselerasi media Intel QuickSync pada varian non-F.',
+        'Memadukan Performance Cores dan Efficiency Cores untuk multitasking, tersedia dalam seri F yang hemat anggaran maupun varian non-F dengan Intel QuickSync.',
       purposeDesc:
         purpose === 'Editing'
-          ? 'Fitur Intel QuickSync membantu mempercepat pengodean video pada aplikasi seperti Adobe Premiere Pro dan DaVinci Resolve.'
+          ? 'Pada anggaran menengah, seri F membantu mengalihkan dana ke kartu grafis RTX dan RAM 32GB, sedangkan kelas atas mendukung akselerasi QuickSync.'
           : purpose === 'Gaming'
-            ? 'Frekuensi clock tinggi mendukung respons pemrosesan yang konsisten pada berbagai judul game.'
+            ? 'Seri Core F menawarkan rasio harga terhadap performa gaming yang tinggi saat dipadukan dengan kartu grafis diskrit.'
             : 'Sesuai untuk pekerjaan administrasi harian; pilih varian non-F apabila tidak menggunakan kartu grafis terpisah.'
     };
   }

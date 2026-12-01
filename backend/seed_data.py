@@ -76,6 +76,7 @@ SODIMM_REGEXES = [
     re.compile(r"\bF[345A]-\d+C\d+[A-Z]*-\d+G(?:RS|SL|RSL|SQ|SR)\b", re.IGNORECASE),
     re.compile(r"\bKF\d+S\d+", re.IGNORECASE),
     re.compile(r"\bKVR\d+S\d+", re.IGNORECASE),
+    re.compile(r"\b(?:FURY\s+IMPACT|KINGSTON\s+IMPACT|PATRIOT\s+MAC|MAC\s+MEMORY)\b", re.IGNORECASE),
 ]
 
 
@@ -83,12 +84,15 @@ def is_laptop_sodimm_ram(name: Optional[str]) -> bool:
     """
     Poin 2 (Revisi 3): Deteksi ketat apakah modul RAM adalah RAM Laptop (SODIMM / SO-DIMM)
     berdasarkan kata kunci maupun pola part-number pabrikan (Crucial CT..S5/S4, Corsair CMSX,
-    G.Skill GRS, Kingston KF..S.. / KVR..S..).
+    G.Skill GRS, Kingston FURY Impact / KF..S.. / KVR..S.., Mac Memory).
     """
     if not name:
         return False
     upper = name.upper().strip()
-    keywords = ["SODIMM", "SO-DIMM", "LAPTOP", "NOTEBOOK", "APPLE", "MACBOOK"]
+    keywords = [
+        "SODIMM", "SO-DIMM", "LAPTOP", "NOTEBOOK", "APPLE", "MACBOOK",
+        "FURY IMPACT", "MAC MEMORY", "204-PIN", "260-PIN", "262-PIN", "RIPJAWS SO"
+    ]
     if any(k in upper for k in keywords):
         return True
     for rgx in SODIMM_REGEXES:

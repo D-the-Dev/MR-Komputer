@@ -19,32 +19,32 @@ class BudgetOptimizer:
     # Poin 4: Bobot anggaran proporsional dengan alokasi PSU 11%-12% & Office cooler 0%
     PURPOSE_PRIORITIES = {
         "gaming": {
-            "gpu": 0.35,
+            "gpu": 0.37,
             "cpu": 0.22,
-            "psu": 0.11,
-            "motherboard": 0.10,
-            "ram": 0.09,
+            "motherboard": 0.11,
+            "psu": 0.09,
+            "ram": 0.08,
             "storage": 0.07,
-            "case": 0.04,
-            "cooler": 0.02
+            "case": 0.05,
+            "cooler": 0.01
         },
         "editing": {
-            "cpu": 0.28,
-            "gpu": 0.24,
-            "ram": 0.14,
-            "storage": 0.11,
-            "psu": 0.11,
-            "motherboard": 0.06,
-            "case": 0.03,
-            "cooler": 0.03
+            "gpu": 0.30,
+            "cpu": 0.24,
+            "ram": 0.13,
+            "motherboard": 0.11,
+            "storage": 0.09,
+            "psu": 0.08,
+            "case": 0.04,
+            "cooler": 0.01
         },
         "office": {
             "cpu": 0.30,
             "storage": 0.18,
             "ram": 0.16,
             "motherboard": 0.16,
-            "psu": 0.12,
-            "case": 0.08,
+            "psu": 0.11,
+            "case": 0.09,
             "cooler": 0.00,
             "gpu": 0.00
         }
@@ -56,18 +56,28 @@ class BudgetOptimizer:
         total_budget: float,
         purpose: str,
         locked_prices: Optional[Dict[str, float]] = None,
-        cpu_has_igpu_flag: bool = True
+        cpu_has_igpu_flag: bool = True,
+        home_power_watt: int = 1300
     ) -> Dict[str, float]:
         """
-        Menghitung alokasi dana per komponen berdasarkan bobot tujuan PC.
-        Jika ada komponen yang dikunci (locked_prices), kurangi total_budget dengan
-        harga komponen yang sudah dikunci, lalu distribusikan sisa anggaran secara
-        proporsional hanya untuk kategori komponen yang belum dikunci.
-        Poin 15 (Revisi 3): Jika purpose == 'office' namun CPU tidak memiliki iGPU (Seri F),
-        realokasikan bobot agar GPU mendapatkan porsi anggaran resmi (16%) dan tidak Over Budget.
+        Menghitung alokasi dana per komponen secara dinamis layaknya konsultan hardware:
+        - Menyesuaikan bobot berdasarkan tujuan (Gaming, Desain/Editing, Office), kelas anggaran, dan batas daya PLN.
+        - Pada listrik 450VA (wajib APU/iGPU tanpa VGA diskrit), alokasi GPU 0% dialihkan ke CPU APU, RAM, dan SSD.
+        - Pada Office dengan CPU tanpa iGPU (Seri F / Non-G terkunci), GPU mendapat porsi 16% agar tidak Over Budget.
         """
         purpose_key = purpose.lower().strip()
-        if purpose_key == "office" and not cpu_has_igpu_flag:
+        if home_power_watt <= 450 and (not locked_prices or "gpu" not in locked_prices):
+            priorities = {
+                "cpu": 0.32,
+                "motherboard": 0.18,
+                "ram": 0.16,
+                "storage": 0.15,
+                "psu": 0.11,
+                "case": 0.08,
+                "cooler": 0.00,
+                "gpu": 0.00
+            }
+        elif purpose_key == "office" and not cpu_has_igpu_flag:
             priorities = {
                 "cpu": 0.24,
                 "gpu": 0.16,
@@ -77,6 +87,28 @@ class BudgetOptimizer:
                 "psu": 0.10,
                 "case": 0.07,
                 "cooler": 0.00
+            }
+        elif purpose_key == "editing" and total_budget >= 900.0:
+            priorities = {
+                "gpu": 0.32,
+                "cpu": 0.25,
+                "ram": 0.13,
+                "motherboard": 0.11,
+                "storage": 0.09,
+                "psu": 0.06,
+                "case": 0.02,
+                "cooler": 0.02
+            }
+        elif purpose_key == "gaming" and total_budget >= 900.0:
+            priorities = {
+                "gpu": 0.40,
+                "cpu": 0.22,
+                "motherboard": 0.11,
+                "ram": 0.08,
+                "storage": 0.07,
+                "psu": 0.06,
+                "case": 0.04,
+                "cooler": 0.02
             }
         else:
             priorities = cls.PURPOSE_PRIORITIES.get(purpose_key, cls.PURPOSE_PRIORITIES["gaming"]).copy()
@@ -111,12 +143,12 @@ class BudgetOptimizer:
         name = (c.name or "").lower()
 
         if "zen 5" in arch or any(s in name for s in ["9800x3d", "9950x", "9900x", "9700x", "9600x"]):
-            x3d_bonus = 18.0 if "x3d" in name else 0.0
+            x3d_bonus = 26.0 if "9800x3d" in name else (18.0 if "x3d" in name else 0.0)
             return 48.0 + x3d_bonus
         if "arrow lake" in arch or "ultra" in name:
             return 45.0
         if "zen 4" in arch or any(s in name for s in ["7800x3d", "7950x", "7900", "7700", "7600", "7500f", "8700g", "8600g"]):
-            x3d_bonus = 15.0 if "x3d" in name else 0.0
+            x3d_bonus = 20.0 if ("7800x3d" in name or "7600x3d" in name) else (12.0 if "x3d" in name else 0.0)
             return 40.0 + x3d_bonus
         if "raptor lake" in arch or any(s in name for s in ["13400", "13500", "13600", "13700", "13900", "14400", "14600", "14700", "14900"]):
             return 38.0
@@ -214,19 +246,51 @@ class BudgetOptimizer:
 
     @staticmethod
     def passes_modern_gpu(g: Any, purpose: str, budget: float = 200.0) -> bool:
+        """
+        Filter konsultan kartu grafis:
+        - Blokir adaptor layar kuno, seri GTX lawas (< GTX 1650), Radeon HD/R7/R9/RX 400/RX 550/560,
+          Vega lawas, serta kartu server/CAD kuno (Quadro K/M/P/NVS, FirePro, Radeon Pro WX, Titan lawas).
+        - Pada anggaran GPU >= $145, wajibkan arsitektur modern (RTX 20/30/40/50, GTX 1660+, RX 6600+, RX 7000/9000, Arc B-series).
+        """
         if not _is_real_retail_price(getattr(g, "price", None)):
             return False
         vram = getattr(g, "memory", None) or 0
-        tdp = getattr(g, "tdp", None) or 0
+        eff_tdp = PowerManager.get_effective_gpu_tdp(g)
+        text = f"{getattr(g, 'chipset', '') or ''} {getattr(g, 'name', '') or ''}".lower()
+
+        # Blokir mutlak adaptor tampilan kuno & kartu CAD/server lawas untuk semua rakitan otomatis
+        always_blocked = (
+            "gt 710", "gt 720", "gt 730", "gt 610", "gt 520", "gt 210", "gt 1030",
+            "8400 gs", "9400 gt", "9500 gt", "9800 gt", "gts 250", "gts 450",
+            "radeon hd", "firepro", "nvs ", "quadro 4", "quadro 2", "quadro 5", "quadro 6",
+            "quadro k", "quadro m", "vega frontier", "titan z", "titan black", "gtx titan"
+        )
+        if any(bad in text for bad in always_blocked):
+            return False
+
         if purpose.lower() in ("gaming", "editing"):
             min_vram = 6 if budget >= 145.0 else 4
             if vram < min_vram:
                 return False
-            text = f"{getattr(g, 'chipset', '') or ''} {getattr(g, 'name', '') or ''}".lower()
-            if any(bad in text for bad in ("gt 710", "gt 730", "gt 210", "gt 610", "gt 1030")):
+
+            obsolete_gaming_editing = (
+                "rx 550 ", "rx 550-", "rx 560", "rx 460", "rx 470", "rx 480",
+                "radeon r7", "radeon r9", "rx vega", "radeon pro wx", "radeon pro w5", "radeon pro w6400",
+                "quadro p", "quadro rtx", "rtx a1000", "rtx a2000", "rtx 2000", "t400", "t600", "t1000",
+                "gtx 2", "gtx 4", "gtx 5", "gtx 6", "gtx 7", "gtx 9",
+                "gtx 1050", "gtx 1060 3gb", "gtx 1070", "gtx 1080", "titan xp", "titan v"
+            )
+            if any(bad in text for bad in obsolete_gaming_editing):
                 return False
+
+            # Jika anggaran GPU sudah mencukupi kelas modern (>= $155), hindari GPU generasi lama/boros daya
+            if budget >= 155.0 and any(old in text for old in ("rx 570", "rx 580", "rx 5500", "rx 5700", "gtx 1060", "gtx 1650")):
+                return False
+
             return True
-        return vram >= 2 and tdp <= 75
+
+        # Untuk Office (ketika CPU tanpa iGPU membutuhkan display adapter hemat daya)
+        return vram >= 2 and eff_tdp <= 75
 
     @staticmethod
     def passes_certified_psu(p: Any) -> bool:
@@ -503,8 +567,27 @@ class BudgetOptimizer:
             pool = [c for c in pool if c.socket == explicit_socket]
         elif "DDR3" in ddr_req:
             pool = [c for c in pool if (c.socket or "") in legacy_ddr3_sockets]
-        elif budget >= 45.0:
+        else:
+            # Jangan pernah jatuh ke soket museum (LGA775/AM3/FM2) kecuali pengguna sengaja mengunci part DDR3/soket lawas
             pool = [c for c in pool if (c.socket or "") in modern_sockets]
+
+        # Saring prosesor jebakan (2-core Celeron/Pentium/Athlon/Intel 300, APU Excavator A6/A8/A10/A12, dan Ryzen Gen 1 14nm)
+        # kecuali anggaran sangat mikro (< $58) atau soket dikunci spesifik
+        if not explicit_socket and "DDR3" not in ddr_req:
+            def _is_viable_modern_cpu(c: Any) -> bool:
+                n_low = (c.name or "").lower()
+                if any(bad in n_low for bad in ["celeron", "pentium", "a10-", "a8-", "a6-", "a12-", "athlon x4", "fx-"]):
+                    return False
+                if n_low.strip() in {"intel 300", "intel processor 300"}:
+                    return False
+                if (c.core_count or 4) < 4 and budget >= 58.0:
+                    return False
+                if re.search(r"\bryzen\s+[357]\s+1[2345678]00x?\b", n_low) and budget >= 62.0:
+                    return False
+                return True
+            viable_pool = [c for c in pool if _is_viable_modern_cpu(c)]
+            if viable_pool:
+                pool = viable_pool
 
         if "DDR5" in ddr_req:
             pool = [c for c in pool if (c.socket or "") in {"AM5", "LGA1700", "LGA1851"}]
@@ -580,34 +663,53 @@ class BudgetOptimizer:
             id_bonus = cls.get_id_market_availability_bonus("cpu", c.name, 6.0)
             name_low = (c.name or "").lower()
 
-            # Poin 16 (Revisi 3): Jika sistem berjalan tanpa VGA diskrit (has_integrated_graphics == True),
-            # berikan bonus skor APU Gaming (+55 poin) untuk prosesor seri AMD Ryzen G (8700G, 8600G, 8500G, 5700G, 5600G, 5600GT)
-            is_ryzen_g_apu = "ryzen" in name_low and any(
-                g_tag in name_low for g_tag in ["8700g", "8600g", "8500g", "5700g", "5600g", "5600gt", "4600g", "3400g", "3200g"]
+            # Poin 16 (Revisi 3) & Logika Konsultan Hardware:
+            # - Jika sistem berjalan TANPA VGA diskrit (has_integrated_graphics == True), unggulkan APU Ryzen seri G (+55 poin).
+            # - Sebaliknya jika sistem MEMAKAI VGA diskrit, penalti APU Ryzen seri G (-22 poin) karena cache L3 separuh & jalur PCIe terbatas,
+            #   serta unggulkan prosesor value tanpa iGPU (Intel seri -F/-KF & AMD Ryzen non-G ber-cache penuh) agar anggaran fokus ke performa murni & VGA!
+            needs_igpu = bool(filters.get("has_integrated_graphics"))
+            is_ryzen_g_apu = "ryzen" in name_low and bool(re.search(r"\b\d{4}g(?:e|t)?\b", name_low))
+            apu_bonus = 55.0 if (needs_igpu and is_ryzen_g_apu) else (-22.0 if (not needs_igpu and is_ryzen_g_apu) else 0.0)
+
+            is_intel_f_sku = bool(re.search(r"\b\d{3,5}k?f\b", name_low)) and ("core" in name_low or "ultra" in name_low)
+            is_amd_pure_no_igpu = (
+                "ryzen" in name_low
+                and not is_ryzen_g_apu
+                and not cpu_has_igpu(c)
             )
-            apu_bonus = 55.0 if (filters.get("has_integrated_graphics") and is_ryzen_g_apu) else 0.0
+            # Ryzen 7 5700 non-X adalah die Cezanne (16MB L3, PCIe 3.0) yang kalah jauh dari 5700X / 5600 (32MB L3, PCIe 4.0)
+            is_cut_cache_5700 = bool(re.search(r"\bryzen\s+7\s+5700\b", name_low)) and "5700x" not in name_low
+            cache_lane_adj = -14.0 if (not needs_igpu and is_cut_cache_5700) else (8.0 if "7500f" in name_low or "5600" in name_low or "5700x" in name_low else 0.0)
+
+            value_non_igpu_bonus = 0.0
+            if not needs_igpu and (is_intel_f_sku or is_amd_pure_no_igpu):
+                value_non_igpu_bonus = 14.0 if budget < 260.0 else 6.0
 
             if purpose == "gaming":
-                # Gaming mengutamakan arsitektur X3D (3D V-Cache), IPC generasi baru, 6-8 core ideal, dan boost clock
-                core_score = min(cores, 8) * 4.5 + (6.0 if cores >= 6 else 0.0)
-                gaming_x3d_bonus = 22.0 if "x3d" in name_low else 0.0
-                base_perf = arch_bonus + apu_bonus + gaming_x3d_bonus + id_bonus + core_score + (clock * 5.0)
-                over_budget_penalty = max(0.0, price - budget) * 0.35
-                # Dorong pemanfaatan budget secara proporsional (kecuali mode APU 450VA atau CPU X3D agar 7800X3D/9800X3D tidak tersisih)
-                under_budget_penalty = 0.0 if (filters.get("has_integrated_graphics") or "x3d" in name_low) else max(0.0, (budget * 0.65) - price) * 0.10
-                return base_perf - over_budget_penalty - under_budget_penalty
+                # Gaming mengutamakan arsitektur X3D (3D V-Cache), IPC generasi baru, CPU non-iGPU value, 6-8 core ideal, dan boost clock
+                core_score = min(cores, 8) * 4.5 + (8.0 if cores >= 6 else 0.0)
+                gaming_x3d_bonus = 24.0 if "x3d" in name_low else 0.0
+                base_perf = arch_bonus + apu_bonus + value_non_igpu_bonus + cache_lane_adj + gaming_x3d_bonus + id_bonus + core_score + (clock * 5.0)
+                over_budget_penalty = max(0.0, price - budget) * 0.42
+                under_budget_penalty = 0.0 if (needs_igpu or "x3d" in name_low or value_non_igpu_bonus > 0) else max(0.0, (budget * 0.60) - price) * 0.08
+                eff_price_term = price * 0.04 if price <= budget else 0.0
+                return base_perf - over_budget_penalty - under_budget_penalty - eff_price_term
             elif purpose == "editing":
-                core_score = min(cores, 16) * 4.5
+                # Desain Grafis, 3D & Editing:
+                # Pada anggaran entry-menengah (< $280 untuk slot CPU), utamakan CPU seri -F / Ryzen non-G ber-multi-core tinggi
+                # agar selisih harga Rp 500rb-800rb dialihkan ke GPU RTX (CUDA/NVENC) dan RAM 32GB.
+                core_score = min(cores, 16) * 4.8 + (8.0 if cores >= 6 else 0.0)
                 is_intel_cpu = "intel" in name_low or "lga" in (c.socket or "").lower()
-                quicksync_bonus = 12.0 if (is_intel_cpu and cpu_has_igpu(c)) else 0.0
-                base_perf = arch_bonus + (apu_bonus * 0.5) + id_bonus + quicksync_bonus + core_score + (clock * 3.5)
-                over_budget_penalty = max(0.0, price - budget) * 0.35
-                return base_perf - over_budget_penalty
+                quicksync_bonus = 6.0 if (is_intel_cpu and cpu_has_igpu(c) and (needs_igpu or budget >= 290.0)) else 0.0
+                base_perf = arch_bonus + apu_bonus + value_non_igpu_bonus + cache_lane_adj + id_bonus + quicksync_bonus + core_score + (clock * 3.5)
+                over_budget_penalty = max(0.0, price - budget) * 0.42
+                eff_price_term = (price * 0.07) if (not needs_igpu and budget < 240.0 and price <= budget) else (price * 0.025)
+                return base_perf - over_budget_penalty - eff_price_term
             else:
                 # Office mengutamakan arsitektur modern efisien & nilai ekonomis
                 tdp_penalty = PowerManager.get_effective_cpu_tdp(c) * 0.25
                 over_budget_penalty = max(0.0, price - budget) * 0.45
-                return 80.0 + (arch_bonus * 0.6) + (apu_bonus * 0.35) + id_bonus + (min(cores, 6) * 3.0) - tdp_penalty - over_budget_penalty
+                return 80.0 + (arch_bonus * 0.6) + (apu_bonus * 0.45) + value_non_igpu_bonus + id_bonus + (min(cores, 6) * 3.0) - tdp_penalty - over_budget_penalty - (price * 0.06)
 
         candidates.sort(key=cpu_score, reverse=True)
         return candidates[0]
@@ -652,17 +754,17 @@ class BudgetOptimizer:
             pool = [g for g in pool if (g.length or 0.0) <= max_len]
         if filters.get("max_tdp"):
             max_tdp = filters["max_tdp"]
-            pool = [g for g in pool if (g.tdp or 0) <= max_tdp]
+            pool = [g for g in pool if PowerManager.get_effective_gpu_tdp(g) <= max_tdp]
         if filters.get("disallow_intel_arc"):
             pool = [
                 g for g in pool
                 if "arc" not in (g.chipset or "").lower() and "arc" not in (g.name or "").lower()
             ]
-        if filters.get("brand"):
-            brand = filters["brand"].lower()
-            if "nvidia" in brand:
-                pool = [g for g in pool if "geforce" in (g.chipset or "").lower()]
-            elif "amd" in brand:
+        pref_gpu_brand = (filters.get("brand") or "").lower().strip()
+        if pref_gpu_brand:
+            if "nvidia" in pref_gpu_brand:
+                pool = [g for g in pool if any(k in (g.chipset or "").lower() for k in ("geforce", "rtx", "gtx"))]
+            elif "amd" in pref_gpu_brand:
                 pool = [g for g in pool if "radeon" in (g.chipset or "").lower()]
 
         max_price = filters.get("strict_max_price") or (budget * 1.12)
@@ -673,22 +775,38 @@ class BudgetOptimizer:
         if not candidates:
             return None
 
+        purpose_low = purpose.lower().strip()
+
         def gpu_score(g: VideoCard) -> float:
             vram = g.memory or 4
             boost = g.boost_clock or g.core_clock or 1500
             price = g.price or 1.0
             tier_bonus = cls.get_gpu_tier_bonus(g)
-            id_bonus = cls.get_id_market_availability_bonus("gpu", g.name, 4.0)
+            id_bonus = cls.get_id_market_availability_bonus("gpu", g.name, 4.5)
+            g_text = f"{g.chipset or ''} {g.name or ''}".lower()
 
-            # Tier chipset menjadi penentu utama kasta performa nyata, diikuti VRAM dan clock
-            score = tier_bonus + id_bonus + (vram * 2.5) + (boost / 1000.0 * 2.0)
+            # Penalti Intel Arc generasi pertama (Alchemist A-series) karena overhead driver DX11 & syarat ketat ReBAR
+            arc_alchemist_adj = -22.0 if re.search(r"\barc\s+a\d{3}", g_text) else 0.0
 
-            # Penalti over-budget tegas dan preferensi varian yang tidak overpriced di chipset yang sama
+            # Logika Konsultan Desain/3D/Editing:
+            # Aplikasi kreatif (Blender Cycles OptiX, Premiere/After Effects CUDA & NVENC, DaVinci, AI) jauh lebih optimal
+            # pada arsitektur NVIDIA GeForce RTX ber-VRAM lega ketika pengguna tidak mengunci brand AMD secara khusus.
+            creator_bonus = 0.0
+            vram_weight = 2.5
+            if purpose_low == "editing":
+                vram_weight = 3.4
+                if not pref_gpu_brand:
+                    if "rtx" in g_text:
+                        creator_bonus = 22.0
+                    elif "gtx 16" in g_text:
+                        creator_bonus = 6.0
+
+            score = tier_bonus + creator_bonus + arc_alchemist_adj + id_bonus + (vram * vram_weight) + (boost / 1000.0 * 1.8)
+
             if price > budget:
-                score -= (price - budget) * 0.40
+                score -= (price - budget) * 0.45
             else:
-                # Untuk chipset yang setara, sedikit unggulkan harga yang lebih efisien
-                score -= price * 0.015
+                score -= price * 0.025
             return score
 
         candidates.sort(key=gpu_score, reverse=True)
@@ -840,11 +958,13 @@ class BudgetOptimizer:
             or any(s in mobo_sock_up for s in ["LGA1155", "LGA1150", "LGA1156", "LGA775", "FM2+", "FM2", "AM3+", "AM3"])
         )
 
-        target_gb = 32 if (purpose == "editing" or (purpose == "gaming" and budget >= 75 and not is_legacy_ddr3)) else 16
+        target_gb = 32 if (purpose == "editing" or (purpose == "gaming" and budget >= 75 and not is_legacy_ddr3) or (purpose == "office" and budget >= 85 and not is_legacy_ddr3)) else 16
         if filters.get("min_total_gb"):
             target_gb = filters["min_total_gb"]
-        if purpose.lower() == "office" or is_legacy_ddr3:
+        if is_legacy_ddr3:
             target_gb = min(target_gb, 16)
+        elif purpose.lower() == "office":
+            target_gb = min(target_gb, 32 if budget >= 85 else 16)
         elif purpose.lower() == "gaming" and not filters.get("min_total_gb"):
             target_gb = min(target_gb, 32)
 
@@ -855,11 +975,26 @@ class BudgetOptimizer:
         )
 
         max_ram_price = budget * 1.25
-        if str(req_speed_type or "").upper() == "DDR4" and target_gb <= 16 and not is_legacy_ddr3:
-            capped_price = min(max_ram_price, 54.0)
+        req_ddr_up = str(req_speed_type or "").upper()
+        if req_ddr_up == "DDR4" and target_gb <= 16 and not is_legacy_ddr3:
+            capped_price = min(max_ram_price, 52.0)
             candidates = [
                 r for r in speed_pref_pool
                 if (r.total_gb or 0) >= target_gb and (r.total_gb or 0) <= 32 and (r.price or 0.0) <= capped_price
+            ]
+        elif req_ddr_up == "DDR4" and target_gb == 32 and not is_legacy_ddr3:
+            # Cegah pemborosan RAM DDR4 RGB $120+ ketika kit 32GB (2x16GB) DDR4-3200 berkualitas tersedia di $50-$68
+            capped_price = min(max_ram_price, 68.0)
+            candidates = [
+                r for r in speed_pref_pool
+                if (r.total_gb or 0) == 32 and (r.price or 0.0) <= capped_price
+            ]
+        elif req_ddr_up == "DDR5" and target_gb == 32 and budget < 135.0:
+            # Utamakan kit 32GB DDR5-6000 CL30/CL32 efisien ($82-$106) agar dana lebih optimal ke GPU/CPU
+            capped_price = min(max_ram_price, 106.0)
+            candidates = [
+                r for r in speed_pref_pool
+                if (r.total_gb or 0) == 32 and (r.price or 0.0) <= capped_price
             ]
         else:
             candidates = []
@@ -999,7 +1134,12 @@ class BudgetOptimizer:
             and min_watt <= (p.wattage or 0) <= max_watt
         ]
 
-        candidates = [p for p in pool if (p.price or 0.0) <= budget * 1.35]
+        # Pada anggaran PSU entry-menengah (< $66), batasi agar tidak memboroskan $74+ untuk PSU Gold
+        # sehingga selisih dana dialihkan langsung ke kelas GPU / CPU yang lebih tinggi
+        max_psu_price = max(55.0, budget * 1.15) if budget < 66.0 else (budget * 1.32)
+        candidates = [p for p in pool if (p.price or 0.0) <= max_psu_price]
+        if not candidates:
+            candidates = [p for p in pool if (p.price or 0.0) <= budget * 1.35]
         if not candidates:
             candidates = sorted(pool, key=lambda p: p.price or 0.0)[:5]
 
@@ -1009,15 +1149,16 @@ class BudgetOptimizer:
         def psu_score(p: PowerSupply) -> float:
             score = 100.0
             eff = (p.efficiency or "").lower()
+            price = p.price or 50.0
             if "gold" in eff:
-                score += 30.0
+                score += 28.0 if budget >= 66.0 else 19.0
             elif "bronze" in eff:
                 score += 15.0
             elif "platinum" in eff or "titanium" in eff:
-                score += 32.0
+                score += 32.0 if budget >= 85.0 else 20.0
 
             if (p.modular or "").lower() in ["full", "true", "semi"]:
-                score += 10.0
+                score += 9.0
 
             if (p.type or "").upper() == "ATX":
                 score += 12.0
@@ -1028,9 +1169,11 @@ class BudgetOptimizer:
             score -= watt_diff * 0.025
             if "fanless" in (p.name or "").lower():
                 score -= 22.0
-            if (p.price or 0) > budget:
-                score -= ((p.price or 0) - budget) * 0.35
-            score += cls.get_id_market_availability_bonus("psu", p.name, 18.0)
+            if price > budget:
+                score -= (price - budget) * 0.45
+            else:
+                score -= price * (0.24 if budget < 66.0 else 0.08)
+            score += cls.get_id_market_availability_bonus("psu", p.name, 16.0)
             return score
 
         candidates.sort(key=psu_score, reverse=True)
@@ -1084,7 +1227,11 @@ class BudgetOptimizer:
                 else:
                     pool = [s for s in base_ssd_pool if (s.capacity or 0) >= 500]
 
-        candidates = [s for s in pool if (s.price or 0.0) <= budget * 1.30]
+        price_cap = 220.0 if storage_needs == "large" else (85.0 if purpose.lower() == "office" else 155.0)
+        max_st_price = min(budget * 1.25, max(price_cap, 45.0))
+        candidates = [s for s in pool if (s.price or 0.0) <= max_st_price]
+        if not candidates:
+            candidates = [s for s in pool if (s.price or 0.0) <= budget * 1.30]
         if not candidates:
             candidates = sorted([s for s in base_ssd_pool if (s.capacity or 0) >= 500], key=lambda s: s.price or 0.0)[:10]
         if not candidates:
@@ -1094,7 +1241,7 @@ class BudgetOptimizer:
             return None
 
         def storage_score(s: Storage) -> float:
-            max_cap = 1000 if purpose.lower() == "office" else 4000
+            max_cap = 1024 if purpose.lower() == "office" else 4000
             cap = min(s.capacity or 1000, max_cap)
             iface = (s.interface or "").upper()
             price = s.price or 1.0
@@ -1110,10 +1257,18 @@ class BudgetOptimizer:
             if "2230" in ff_low or "sn770m" in s_name_low or "mp600 mini" in s_name_low or "2242" in ff_low:
                 score -= 35.0
 
+            # Kalibrasi Konsultan SSD: Pada anggaran menengah ke atas (>= $52), hindari SSD QLC/controller-lottery entry-level
+            # dan beri bonus ke seri TLC/NVMe bereputasi tinggi (WD SN580/SN770/SN850X, Samsung 980/990, Lexar NM790, MP44, T500, KC3000)
+            if budget >= 52.0:
+                if any(qlc in s_name_low for qlc in ["kingston nv2", "orico", "patriot p300", "patriot burst", "cs1030", "kingspec"]):
+                    score -= 18.0
+                elif any(good in s_name_low for good in ["sn580", "sn770", "sn850x", "980 pro", "990 pro", "990 evo", "mp44", "nm790", "t500", "kc3000", "legend 860", "legend 960", "gammix s70"]):
+                    score += 12.0
+
             if price > budget:
                 score -= (price - budget) * 0.45
             else:
-                score -= price * (0.25 if purpose.lower() == "office" else 0.08)
+                score -= price * (0.25 if purpose.lower() == "office" else 0.11)
             score += cls.get_id_market_availability_bonus("storage", s.name, 6.0)
             return score
 
@@ -1213,18 +1368,27 @@ class BudgetOptimizer:
             score = (tdp * 0.4) - abs(price - target * 0.85) * 0.8
             if price > target:
                 score -= (price - target) * 1.5
-            if min_tdp >= 130:
+            if min_tdp >= 100:
                 if tdp >= 220:
                     score += 10.0
                 if any(weak in name_low for weak in ["frostflow x", "masterliquid lite", "h60", "h55"]):
-                    score -= 22.0
+                    score -= 26.0
                 elif any(good in name_low for good in ["peerless assassin", "phantom spirit", "ak620", "liquid freezer", "lt520", "lt720", "ls520", "ls720", "frozen notte", "aqua elite", "nh-d15", "coreliquid"]):
-                    score += 16.0
+                    score += 18.0
             score += cls.get_id_market_availability_bonus("cooler", c.name, 6.0)
             return score
 
         candidates.sort(key=cooler_score, reverse=True)
         return candidates[0]
+
+    @staticmethod
+    def is_solid_front_oven_case(name: Optional[str]) -> bool:
+        n_low = (name or "").lower()
+        if any(solid in n_low for solid in ["macube 110", "macube 310", "q500l", "q300l"]):
+            return True
+        if "h510" in n_low and "flow" not in n_low:
+            return True
+        return False
 
     @classmethod
     def _find_best_case(cls, budget: float, filters: Dict[str, Any], db: Optional[Session]) -> Optional[Any]:
@@ -1233,6 +1397,7 @@ class BudgetOptimizer:
         mobo_ff = (filters.get("mobo_form_factor") or "").lower().strip()
         req_case_type = (filters.get("case_type") or "").lower().strip()
         min_radiator_size = filters.get("min_radiator_size")
+        system_tdp = int(filters.get("system_tdp") or 0)
 
         pool = []
         for c in snap.real_by_cat.get("case", ()):
@@ -1260,15 +1425,17 @@ class BudgetOptimizer:
                         continue
             pool.append(c)
 
+        if system_tdp >= 175:
+            airflow_pool = [c for c in pool if not cls.is_solid_front_oven_case(c.name)]
+            if airflow_pool:
+                pool = airflow_pool
+
         candidates = [c for c in pool if (c.price or 0.0) <= budget * 1.25]
         if not candidates:
             candidates = sorted(pool, key=lambda c: c.price or 0.0)[:5]
 
         if not candidates:
             return None
-
-        # Poin 23: Pilih casing yang sesuai kelas anggaran (tidak selalu yang paling murah)
-        system_tdp = int(filters.get("system_tdp") or 0)
 
         def case_score(c: Case) -> float:
             gpu_space = min(c.max_gpu_length or 320.0, 400.0)
@@ -1277,11 +1444,11 @@ class BudgetOptimizer:
             score = (gpu_space * 0.15) - abs(price - budget * 0.90) * 0.6
             if price > budget:
                 score -= (price - budget) * 1.2
-            if system_tdp >= 220:
-                if any(solid in name_low for solid in ["macube 110", "q500l", "q300"]) or ("h510" in name_low and "flow" not in name_low):
-                    score -= 22.0
-                elif any(mesh in name_low for mesh in ["mesh", "airflow", "flow", "lancool", "xt pro", "ch370", "903", "4000d", "pop air", "xr"]):
-                    score += 12.0
+            if system_tdp >= 170:
+                if cls.is_solid_front_oven_case(c.name):
+                    score -= 28.0
+                elif any(mesh in name_low for mesh in ["mesh", "airflow", "flow", "lancool", "xt pro", "ch370", "903", "4000d", "pop air", "xr", "d32"]):
+                    score += 14.0
             score += cls.get_id_market_availability_bonus("case", c.name, 6.0)
             return score
 

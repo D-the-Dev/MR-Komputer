@@ -6,17 +6,23 @@ from services.power_manager import PowerManager
 
 def cpu_has_igpu(cpu: Optional[CPU]) -> bool:
     """
-    Poin 1: Fungsi pakar untuk menentukan apakah prosesor memiliki grafis terintegrasi (iGPU).
-    - Jika nama CPU mengandung akhiran seri F atau KF (regex \\b\\d{4,5}k?f\\b, contoh: i3-12100F, i5-12400F,
-      i7-12700KF, Ryzen 5 7500F, Ryzen 5 8400F), maka PASTI False (tidak punya iGPU).
+    Fungsi pakar untuk menentukan apakah prosesor memiliki grafis terintegrasi (iGPU).
+    - Seri Intel/AMD berakhiran F atau KF (contoh: i3-12100F, i5-12400F, i7-14700KF, Ryzen 5 7500F, 8400F) PASTI False.
+    - Prosesor AMD soket AM4 non-G/non-GE (misal Ryzen 5 3600, 5500, 5600, 5600X, 5700X, 5700X3D, 5800X, 5900X, 5950X) PASTI False.
     - Jika cpu.graphics bernilai None, kosong, atau 'none', maka False.
     """
     if not cpu:
         return False
 
     name = (cpu.name or "").strip()
-    if re.search(r"\b\d{4,5}k?f\b", name, re.IGNORECASE):
+    name_low = name.lower()
+    if re.search(r"\b\d{3,5}k?f\b", name, re.IGNORECASE):
         return False
+
+    sock_up = (getattr(cpu, "socket", None) or "").strip().upper()
+    if sock_up == "AM4" and "ryzen" in name_low:
+        if not re.search(r"\b\d{4}g(?:e|t)?\b", name_low):
+            return False
 
     gfx = (cpu.graphics or "").strip()
     if not gfx or gfx.lower() in ["none", "null", "n/a", "false", "no"]:
@@ -162,6 +168,37 @@ class CompatibilityEngine:
                     )
 
         return True, "Ukuran pendingin kompatibel dengan casing"
+
+    @staticmethod
+    def check_vrm_cpu_motherboard(cpu: CPU, motherboard: Motherboard) -> Tuple[bool, str]:
+        """
+        Evaluasi kesesuaian kelas VRM Motherboard terhadap beban daya efektif prosesor.
+        Mencegah pemasangan prosesor kelas berat (-K/-KF, Core i7/i9, Ultra 7/9, Ryzen 9, atau TDP efektif >= 95W)
+        pada motherboard chipset paling dasar (H610, H810, H510, H470, H410, H310, A520, A320, A620).
+        """
+        if not cpu or not motherboard:
+            return True, "Komponen tidak lengkap untuk divalidasi"
+
+        mobo_name = (motherboard.name or "").upper()
+        is_entry_board = bool(re.search(r"\b(?:H810|H610|H510|H470|H410|H310|A620|A520|A320)", mobo_name))
+        if not is_entry_board:
+            return True, "Regulator daya motherboard memadai untuk prosesor terpilih"
+
+        eff_tdp = PowerManager.get_effective_cpu_tdp(cpu)
+        cpu_low = (cpu.name or "").lower()
+        is_heavy_cpu = (
+            eff_tdp >= 95
+            or any(tag in cpu_low for tag in ["core i7", "core i9", "ultra 7", "ultra 9", "ryzen 9"])
+            or bool(re.search(r"\b\d{3,5}(?:k|kf|ks)\b", cpu_low))
+        )
+        if is_heavy_cpu:
+            return (
+                False,
+                f"Regulator daya VRM pada motherboard kelas dasar {motherboard.name} kurang ideal untuk menopang beban penuh "
+                f"prosesor {cpu.name} berdaya efektif {eff_tdp}W dan berisiko menurunkan performa akibat panas VRM. "
+                f"Disarankan menggunakan motherboard seri B atau Z/X yang memiliki heatsink VRM memadai."
+            )
+        return True, "Beban daya prosesor sesuai untuk regulator daya motherboard"
 
     @staticmethod
     def check_cooler_cpu(cooler: CPUCooler, cpu: CPU) -> Tuple[bool, str]:

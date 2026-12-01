@@ -837,9 +837,11 @@ export const normalizeRecommendationResponse = (resData, reqPayload = {}) => {
         : 'Kapasitas pendingin prosesor memadai.'
     },
     psu_wattage: {
-      status: selectedPsuWatt >= minPsuWatt ? 'pass' : 'warning',
+      status: selectedPsuWatt >= minPsuWatt ? 'pass' : 'error',
       label: 'Kapasitas Daya Power Supply',
-      message: `Power supply ${selectedPsuWatt}W memenuhi estimasi beban sistem ${estimated_power}W dengan batas minimum yang disarankan sebesar ${minPsuWatt}W.`
+      message: selectedPsuWatt >= minPsuWatt
+        ? `Power supply ${selectedPsuWatt}W memenuhi estimasi beban sistem ${estimated_power}W dengan batas minimum yang disarankan sebesar ${minPsuWatt}W.`
+        : `Kapasitas power supply ${selectedPsuWatt}W berada di bawah batas minimum yang disarankan sebesar ${minPsuWatt}W untuk menopang beban sistem ${estimated_power}W.`
     },
     power_household: {
       status: isSafe ? 'pass' : 'error',
@@ -862,6 +864,25 @@ export const normalizeRecommendationResponse = (resData, reqPayload = {}) => {
       status: 'warning',
       label: 'Proporsi Prosesor dan Kartu Grafis',
       message: `Prosesor ${components.cpu.name} dengan ${components.cpu.cores} core dipasangkan dengan kartu grafis kelas menengah ke atas ${components.vga.name}, sehingga kinerja pada skenario berat prosesor dapat terbatas.`
+    };
+  }
+
+  const rawDiagMsgs = Array.isArray(resData.diagnosis_messages) ? resData.diagnosis_messages : [];
+  const consultantNotes = rawDiagMsgs.filter(m =>
+    typeof m === 'string' && (
+      m.startsWith('Catatan Konsultan:') ||
+      m.startsWith('Efisiensi Konsultan:') ||
+      m.startsWith('Catatan Input:') ||
+      m.startsWith('Konflik Komponen Terkunci:')
+    )
+  );
+  if (consultantNotes.length > 0) {
+    const hasHardConflict = resData.compatibility_status === 'Tidak Kompatibel' || consultantNotes.some(m => m.startsWith('Konflik Komponen Terkunci:'));
+    const hasWarn = resData.compatibility_status === 'Peringatan' || consultantNotes.some(m => m.startsWith('Catatan Konsultan:') || m.startsWith('Catatan Input:'));
+    diagnosis.consultant_advisory = {
+      status: hasHardConflict ? 'error' : hasWarn ? 'warning' : 'pass',
+      label: 'Evaluasi Konsultan Perangkat Keras',
+      message: consultantNotes.map(m => m.replace(/^(Catatan Konsultan|Efisiensi Konsultan|Catatan Input|Konflik Komponen Terkunci):\s*/i, '')).join(' ')
     };
   }
 
